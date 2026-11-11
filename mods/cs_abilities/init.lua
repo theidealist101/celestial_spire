@@ -1,0 +1,170 @@
+local JUMP_SPEED = 18
+local JUMP_TIME = 0.8
+local BUFFER_TIME = 0.2
+local GLIDE_COOLDOWN = 0.5
+local BASE_SPEED = 2
+local GLIDE_SPEED = 4
+local BASE_GRAVITY = 3
+local JUMP_GRAVITY = 1
+local BASE_FALL = -30
+local GLIDE_FALL = -3
+local ATTACH_COOLDOWN = 0.5
+
+local jump_data = {}
+local ability_data = {}
+local physics_data = {}
+local abilities = {"airjump", "glide"}
+
+local function refresh_abilities(player)
+    if not player then return end
+    ability_data[player] = {}
+    local meta = player:get_meta()
+    for _, a in ipairs(abilities) do
+        if meta:get(a) or core.check_player_privs(player, "allabilities") then ability_data[player][a] = true end
+    end
+end
+
+core.register_privilege("allabilities", {
+    description = "Allows access to all Celestial Spire abilities",
+    give_to_singleplayer = false,
+    on_grant = function (name) refresh_abilities(core.get_player_by_name(name)) end,
+    on_revoke = function (name) refresh_abilities(core.get_player_by_name(name)) end
+})
+
+function celestial_spire.has_ability(player, ability)
+    if not ability_data[player] then refresh_abilities(player) end
+    return ability_data[player][ability]
+end
+
+core.register_node("cs_abilities:ability_vortex", { --placeholder
+    description = "Ability Vortex",
+    groups = {oddly_breakable_by_hand=1}
+})
+
+local modpath = core.get_modpath(core.get_current_modname()).."/"
+local restock_speargun = dofile(modpath.."speargun.lua")
+local set_animation = dofile(modpath.."aerwings.lua")
+local end_pound, is_pounding = dofile(modpath.."trident.lua")
+
+core.register_on_joinplayer(function(player)
+    player:set_physics_override({
+        speed = BASE_SPEED,
+        jump = 0,
+        gravity = BASE_GRAVITY
+    })
+    refresh_abilities(player)
+    local armor = player:get_armor_groups()
+    armor.fall_damage_add_percent = -100
+    player:set_armor_groups(armor)
+end)
+
+local function set_physics(player, overrides)
+    if not physics_data[player] then physics_data[player] = {} end
+    for k, v in pairs(overrides) do
+        if physics_data[player][k] ~= v then
+            physics_data[player][k] = v
+            player:set_physics_override({[k]=v})
+        end
+    end
+end
+
+local function get_jump_data(player)
+    if not jump_data[player] then
+        jump_data[player] = {airjump=0, attached=0, jumping=0, expired=false, buffer=0, yvel=0, grounded=0, gliding=GLIDE_COOLDOWN}
+    end
+    return jump_data[player]
+end
+
+function celestial_spire.ground(player)
+    local jump = get_jump_data(player)
+    jump.airjump = 1
+    restock_speargun(player)
+end
+
+core.register_globalstep(function(delta)
+    for _, player in ipairs(core.get_connected_players()) do
+        -- initialise jump data if not already present
+        -- airjump: number of airjumps left
+        -- attached: time until attachment expires
+        -- jumping: time until jump expires
+        -- expired: whether the current jump keypress has already been acted on
+        -- buffer: time until jump keypress expires
+        -- yvel: vertical velocity when last checked
+        -- grounded: time until coyote time expires
+        -- gliding: whether gliding
+        local jump = get_jump_data(player)
+
+        -- update jump buffer
+        local jumping = jump.jumping
+        local gliding = jump.gliding
+        local buffer = jump.buffer
+        local keypress = player:get_player_control().jump
+        if keypress then buffer = BUFFER_TIME
+        elseif jumping > 0 then jumping = 0; buffer = 0
+        else buffer = buffer-delta end
+        jumping = jumping-delta
+        if jump.buffer > 0 and buffer <= 0 then
+            jump.expired = false
+            if gliding >= 10 then gliding = 0 end
+        elseif gliding >= 10 and not keypress then gliding = 0
+        elseif gliding < GLIDE_COOLDOWN then gliding = gliding+delta end
+        if jumping <= 0 and jump.jumping > 0 and buffer > 0 then jump.expired = true end
+        if player:get_attach() then jump.attached = 0 else jump.attached = jump.attached+delta end
+
+        -- if not falling, we must be on the ground
+        local yvel = player:get_velocity().y
+        if jump.yvel <= 0 and yvel == 0 and jump.attached > ATTACH_COOLDOWN then
+            restock_speargun(player)
+            jump.grounded = BUFFER_TIME
+            jump.airjump = 1
+            if gliding >= 10 then gliding = 0; jump.expired = true end
+            set_animation(player, "ground")
+            end_pound(player)
+        else
+            jump.grounded = jump.grounded-delta
+            set_animation(player, "air")
+        end
+        jump.yvel = yvel
+
+        if buffer > 0 and jumping <= 0 and not jump.expired and not is_pounding(player) then
+            -- if on the ground, just do a normal jump
+            if jump.grounded > 0 then
+                jump.grounded = 0
+                player:add_velocity(vector.new(0, JUMP_SPEED-yvel, 0))
+                jumping = JUMP_TIME
+
+            -- if an airjump is available, use it
+            elseif jump.airjump > 0 and celestial_spire.has_ability(player, "airjump") then
+                jump.airjump = jump.airjump-1
+                player:add_velocity(vector.new(0, JUMP_SPEED-yvel, 0))
+                jumping = JUMP_TIME
+                set_animation(player, "airjump")
+
+            -- otherwise, start gliding
+            elseif gliding >= GLIDE_COOLDOWN and celestial_spire.has_ability(player, "glide") then
+                gliding = 10
+                if jump.gliding < 10 and yvel < GLIDE_FALL-1 then
+                    player:add_velocity(vector.new(0, GLIDE_FALL-1-yvel, 0))
+                end
+            end
+        end
+
+        if gliding >= 10 then set_animation(player, "glide") end
+
+        -- change physics values if jumping
+        local gravity
+        local fall_speed = gliding >= 10 and GLIDE_FALL or BASE_FALL
+        if yvel < fall_speed then
+            gravity = 0
+        elseif jumping > 0 or gliding >= 10 then gravity = JUMP_GRAVITY
+        else gravity = BASE_GRAVITY end
+        set_physics(player, {
+            gravity=gravity,
+            speed=gliding >= 10 and GLIDE_SPEED or BASE_SPEED
+        })
+
+        jump.jumping = jumping
+        jump.gliding = gliding
+        jump.buffer = buffer
+    end
+end)

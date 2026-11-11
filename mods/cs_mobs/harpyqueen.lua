@@ -1,0 +1,373 @@
+local QUEEN_HEIGHT = 20
+local QUEEN_RADIUS = 20
+
+local function actfunc(self, ...)
+    mobkit.actfunc(self, ...)
+    if not mobkit.is_alive(self) then return end
+    mobkit.animate(self, "stand")
+    self.object:set_properties({is_visible=true})
+    self.wings = core.add_entity(self.object:get_pos(), "cs_abilities:aerwings")
+    self.wings:set_attach(self.object, "body", {x=0, y=0.2, z=0}, {x=0, y=0, z=0}, true)
+    self.wings:set_properties({textures={"cs_mobs_harpyqueen_aerwings.png"}, visual_size={x=2, y=2, z=2}})
+    self.wings:stop_animation()
+    self.wings:play_animation("air", {speed=2, loop=true, blend=0.2})
+end
+
+local function update_target(self)
+    if mobkit.is_alive(self.target) and vector.distance(self.target:get_pos(), self.object:get_pos()) <= 128 then return end
+    self.target = nil
+    local dist
+    for _, player in ipairs(core.get_connected_players()) do
+        local d = vector.distance(player:get_pos(), self.object:get_pos())
+        if not dist or d < dist then self.target, dist = player, d end
+    end
+end
+
+local function lq_turn2yaw(self, yaw, speed_factor)
+    local faceyaw = yaw
+    if self.inverse then yaw = yaw+math.pi end
+	local func = function()
+        local vel = core.yaw_to_dir(yaw)*self.max_speed*speed_factor
+        vel.y = self.object:get_velocity().y
+        local interp = self.dtime*5
+        self.object:set_velocity(vel*interp+self.object:get_velocity()*(1-interp))
+		return mobkit.turn2yaw(self, faceyaw, 2)
+	end
+	mobkit.queue_low(self, func)
+end
+
+local function turn2target(self, speed_factor)
+    local dir = self.target:get_pos()-self.object:get_pos()
+    local yaw = vector.dir_to_rotation(dir).y+math.random()-0.5
+    lq_turn2yaw(self, yaw, speed_factor)
+end
+
+local function airjump(self, height, speed_factor)
+    self.airjump_timer = 0.6
+    self.gravity = 0.2
+    local dir = self.target:get_pos()-self.object:get_pos()
+    local dist = math.hypot(dir.x, dir.z)-QUEEN_RADIUS
+    self.inverse = false
+    if dist < -3 or dist <= 3 and math.random() < 0.5 then self.inverse = true end
+    --local yaw = self.object:get_yaw()
+    --if self.inverse then yaw = yaw+math.pi end
+    --local vel = core.yaw_to_dir(yaw)*self.max_speed*speed_factor
+    local vel = self.object:get_velocity()
+    vel.y = -(mobkit.gravity*self.gravity) * math.sqrt((height + 0.35) * 2 / -(mobkit.gravity*self.gravity))
+    self.object:set_velocity(vel)
+    self.wings:stop_animation()
+    self.wings:play_animation("airjump", {speed=1.5, loop=false, blend=0.2})
+    turn2target(self, speed_factor)
+    mobkit.lq_idle(self, 0.5)
+end
+
+local function lq_hover(self, anim)
+    anim = anim or "stand"
+    local function func()
+        mobkit.animate(self, anim)
+        self.object:set_velocity(vector.zero())
+        self.gravity = 0
+        self.wings:stop_animation()
+        self.wings:play_animation("glide", {speed=1, loop=true, blend=0.2})
+		return mobkit.turn2yaw(self, core.dir_to_yaw(self.target:get_pos()-self.object:get_pos()))
+    end
+    mobkit.queue_low(self, func)
+end
+
+local function hq_hunt(self, priority, time)
+    self.wings:stop_animation()
+    self.wings:play_animation("air", {speed=2, loop=true, blend=0.2})
+    local function func()
+        self.gravity = 0.2
+        if time then
+            time = time-self.dtime
+            if time <= 0 then return true end
+        end
+        local height = mobkit.get_stand_pos(self).y-self.target:get_pos().y
+        if height < QUEEN_HEIGHT and math.random()*QUEEN_HEIGHT > height and self.airjump_timer <= 0 then
+            airjump(self, self.jump_height, 0.3)
+        end
+        if mobkit.is_queue_empty_low(self) then
+            mobkit.lq_idle(self, 0.5)
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+local function start_teleport(self, dest)
+    local pvel = vector.new(1, 1, 1)*3
+    core.add_particlespawner({
+        amount = 300,
+        time = 0.01,
+        texture = "cs_mobs_harpyqueen_particle.png",
+        size = 2,
+        animation = {type="sheet_2d", frames_w=2, frames_h=1, frame_length=0.2},
+        glow = 14,
+        pos = self.object:get_pos(),
+        vel = {min=-pvel, max=pvel},
+        acc = vector.new(0, 10, 0),
+        exptime = {min=0.5, max=1}
+    })
+    self.object:set_properties({textures={"blank.png"}})
+    self.wings:set_properties({is_visible=false})
+    local offset = vector.new(0.125, 0.125, 0.125)
+    self.trail = core.add_particlespawner({
+        amount = 200,
+        time = 0,
+        texture = "cs_mobs_harpyqueen_particle.png",
+        size = 2,
+        animation = {type="sheet_2d", frames_w=2, frames_h=1, frame_length=0.2},
+        glow = 14,
+        pos = {min=-offset, max=offset},
+        attached = self.object,
+        exptime = {min=0.5, max=1}
+    })
+    self.object:set_velocity(vector.direction(self.object:get_pos(), dest)*50)
+    local rot = vector.dir_to_rotation(self.target:get_pos()-dest)
+    rot.x = 0
+    self.object:set_rotation(rot)
+end
+
+local function end_teleport(self)
+    local pos = self.object:get_pos()
+    local pvel = vector.new(1, 1, 1)*3
+    core.add_particlespawner({
+        amount = 300,
+        time = 0.01,
+        texture = "cs_mobs_harpyqueen_particle.png",
+        size = 2,
+        animation = {type="sheet_2d", frames_w=2, frames_h=1, frame_length=0.2},
+        glow = 14,
+        pos = pos,
+        vel = {min=-pvel, max=pvel},
+        acc = vector.new(0, 10, 0),
+        exptime = {min=0.5, max=1}
+    })
+    self.object:set_velocity(vector.zero())
+    self.object:set_properties({textures={"harpy_queen.png"}})
+    self.wings:set_properties({is_visible=true})
+    if self.trail then core.delete_particlespawner(self.trail) end
+end
+
+local function hq_teleport(self, priority)
+    local time = 1
+    local teleport
+    local dest
+    local tpos = self.target:get_pos()
+    local pos = self.object:get_pos()
+    repeat
+        local dir = vector2.random_direction()*QUEEN_RADIUS
+        dest = tpos+vector.new(dir.x, QUEEN_HEIGHT, dir.y)
+    until vector.distance(dest, pos) >= QUEEN_RADIUS-1
+    local function func()
+        time = time-self.dtime
+        if teleport then
+            local vel = self.object:get_velocity()
+            if vector.length(vel) < 30 or vector.dot(vel, dest-self.object:get_pos())/vector.length(vel) < 1 then
+                end_teleport(self)
+                return true
+            end
+        elseif time <= 0 then
+            teleport = true
+            start_teleport(self, dest)
+        elseif mobkit.is_queue_empty_low(self) then
+            lq_hover(self, "teleport")
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+local function get_add_count(self)
+    local harpies = 0
+    local thorns = 0
+    for object in core.objects_inside_radius(self.target:get_pos(), 64) do
+        local entity = object:get_luaentity()
+        if entity then --pass
+            if entity.name == "cs_mobs:harpy" then
+                entity.queen = self
+                harpies = harpies+1
+            elseif entity.name == "cs_mobs:thorn" then
+                thorns = thorns+0.1
+            end
+        end
+    end
+    return harpies, thorns
+end
+
+local function hq_summon(self, priority)
+    local time = 2
+    local function func()
+        time = time-self.dtime
+        if time <= 0 then
+            local tpos = self.target:get_pos()
+            local yaw = core.dir_to_yaw(self.object:get_pos()-tpos)
+            local pvel = vector.new(1, 1, 1)*2
+            for i = -0.5, 0.5 do
+                local pos = tpos+vector.rotate(vector.new(0, 8, QUEEN_RADIUS), vector.new(0, yaw+i, 0))
+                local add = core.add_entity(pos, "cs_mobs:harpy")
+                if add then
+                    add:get_luaentity().queen = self
+                    core.add_particlespawner({
+                        amount = 300,
+                        time = 0.01,
+                        texture = "cs_mobs_harpyqueen_particle.png",
+                        size = 2,
+                        animation = {type="sheet_2d", frames_w=2, frames_h=1, frame_length=0.2},
+                        glow = 14,
+                        pos = pos,
+                        vel = {min=-pvel, max=pvel},
+                        acc = vector.new(0, 10, 0),
+                        exptime = {min=0.5, max=1}
+                    })
+                end
+            end
+            return true
+        elseif mobkit.is_queue_empty_low(self) then
+            lq_hover(self, "summon")
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+local function hq_evoke(self, priority)
+    local time = 2
+    local function func()
+        if time == 2 then
+            local tpos = vector.round(self.target:get_pos())
+            for _ = 1, 10 do
+                local pos = tpos+vector.new(math.random(-10, 10), 0, math.random(-10, 10))
+                local height = mobkit.get_terrain_height(pos, 32)
+                if height then
+                    pos.y = height
+                    local offset = vector.new(0.5, 0, 0.5)
+                    core.add_particlespawner({
+                        pos = {min=pos-offset, max=pos+offset},
+                        vel = {min=vector.new(0, 1, 0), max=vector.new(0, 5, 0)},
+                        acc = vector.new(0, -10, 0),
+                        exptime = {min=0.5, max=1},
+                        amount = 300,
+                        time = time,
+                        node = {name="cs_mobs:thorn_particle_dummy_node"},
+                        size = 0,
+                        collisiondetection = true,
+                        collision_removal = true
+                    })
+                    core.after(time, core.add_entity, pos, "cs_mobs:thorn")
+                end
+            end
+        end
+        time = time-self.dtime
+        if time <= 0 then return true end
+        if mobkit.is_queue_empty_low(self) then
+            lq_hover(self, "evoke")
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+local function hq_attack(self, priority)
+    local time = 1
+    local attacks = math.random(2, 4)*2+1
+    local function func()
+        time = time-self.dtime
+        if time <= 0 then
+            local dir = vector.direction(self.object:get_pos(), self.target:get_pos())
+            local perp = vector.normalize(vector.new(dir.z, 0, -dir.x))*0.3
+            for i = -1, 1 do
+                core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
+                    core.serialize(10*vector.normalize(dir+perp*i))
+                )
+            end
+            attacks = attacks-1
+            time = 1
+            if attacks <= 0 then return true end
+        end
+        if mobkit.is_queue_empty_low(self) then
+            lq_hover(self, "cast")
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+core.register_entity("cs_mobs:harpyqueen", {
+    initial_properties = {
+        physical = true,
+        collide_with_objects = false,
+        visual = "mesh",
+        visual_size = {x=20, y=20, z=20},
+        mesh = "harpy_queen.gltf",
+        textures = {"harpy_queen.png"},
+        collisionbox = {-0.75, -0.25, -0.75, 0.75, 3.25, 0.75},
+        selectionbox = {-0.75, -0.25, -0.75, 0.75, 3.25, 0.75},
+    },
+    timeout = 300,
+    buoyancy = 1,
+    max_hp = 200,
+    max_speed = 20,
+    jump_height = 2,
+    gravity = 0.2,
+    view_range = 128,
+    on_activate = actfunc,
+    on_step = mobkit.stepfunc,
+    get_staticdata = mobkit.statfunc,
+    airjump_timer = 0,
+    logic = function (self)
+        update_target(self)
+        if not self.target then self.object:remove(); return end
+        self.airjump_timer = self.airjump_timer-self.dtime
+        if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
+        local priority = mobkit.get_queue_priority(self)
+        local harpies, thorns = get_add_count(self)
+        if priority < 10 then
+            if mobkit.timer(self, 13) and (harpies < 4 or thorns < 4) then
+                if harpies >= 4 or thorns < 4 and math.random() < 0.5 then hq_evoke(self, 10) else hq_summon(self, 10) end
+            elseif mobkit.timer(self, 3) and math.random() < 0.3 then
+                hq_attack(self, 10)
+            elseif mobkit.timer(self, 5) and math.random() < 0.8 then
+                hq_teleport(self, 10)
+            end
+        end
+        if mobkit.is_queue_empty_high(self) then hq_hunt(self, 0) end
+    end,
+    on_punch = function (self, _, _, toolcaps, dir)
+        if not mobkit.is_alive(self) then return end
+        mobkit.hurt(self, toolcaps.damage_groups.fleshy or 1)
+        self.object:add_velocity(dir*3)
+    end,
+    armor_groups = {fleshy=100},
+    animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}},
+    drop = {"cs_core:royal_seal"}
+})
+
+core.register_node("cs_mobs:harpy_throne", { --placeholder
+    description = "Harpy Throne",
+    paramtype2 = "4dir",
+    groups = {cracky=1}
+})
+
+core.register_entity("cs_mobs:thorn", {
+    initial_properties = {
+        physical = false,
+        hp_max = 1,
+        visual = "mesh",
+        visual_size = {x=20, y=20, z=20},
+        mesh = "thorn.obj",
+        textures = {"thornback.png"},
+        selectionbox = {-0.75, 0, -0.75, 0.75, 0.75, 0.75}
+    },
+    pound_immune = 6,
+    on_step = function (self)
+        local pos = self.object:get_pos()
+        for object in core.objects_inside_radius(pos, 1) do
+            if object:is_player() and mobkit.is_pos_in_box(object:get_pos(), self.object:get_pos(), {-0.75, 0, -0.75, 0.75, 0.75, 0.75}) then
+                object:punch(self.object, nil, {damage_groups={fleshy=6}})
+            end
+        end
+    end
+})
+
+core.register_node("cs_mobs:thorn_particle_dummy_node", {
+    description = "How did you get this?",
+    tiles = {"cs_mobs_thorn_particle.png"},
+    groups = {not_in_creative_inventory=1}
+})

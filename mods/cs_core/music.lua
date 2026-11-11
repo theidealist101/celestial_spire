@@ -1,0 +1,45 @@
+local boss_music = {
+    ["cs_mobs:harpyqueen"] = {"Queen-of-realms-no-more", 3}
+}
+
+local down = vector.new(0, -1, 0)
+local music_data = {}
+local music_handles = {}
+
+local function set_music(player, music)
+    if music_data[player] and music and music_data[player][1] == music[1] then return end
+    if music_handles[player] then
+        core.sound_fade(music_handles[player], 0.2, 0)
+        music_data[player] = nil
+    end
+    music_data[player] = music
+    if not music then return end
+    music_handles[player] = core.sound_play(music[1], {to_player=player:get_player_name(), fade=1/music[2], loop=true})
+end
+
+core.register_globalstep(function()
+    local bosses = {}
+    for _, object in pairs(core.object_refs) do
+        local entity = object:get_luaentity()
+        if entity and boss_music[entity.name] then
+            table.insert(bosses, {object:get_pos(), boss_music[entity.name]})
+        end
+    end
+    for _, player in ipairs(core.get_connected_players()) do
+        local meta = player:get_meta()
+        local pos = player:get_pos()
+        if not meta:get("intro_music") and (pos.y >= 24 or vector.distance(pos, celestial_spire.worldspawn) > 12)
+        and (core.registered_nodes[core.get_node(pos+down).name].walkable or core.registered_nodes[core.get_node(pos+2*down).name].walkable) then
+            meta:set_string("intro_music", "done")
+            core.chat_send_all("sanity")
+            core.sound_play("Look-out-upon-the-world", {to_player=player:get_player_name()})
+        end
+        for _, boss in ipairs(bosses) do
+            if vector.distance(boss[1], pos) <= 128 then
+                set_music(player, boss[2])
+                return
+            end
+        end
+        set_music(player)
+    end
+end)

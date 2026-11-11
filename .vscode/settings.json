@@ -1,0 +1,13 @@
+{
+    "Lua.diagnostics.globals": [
+        "celestial_spire",
+        "core",
+        "vector",
+        "sounds",
+        "dump",
+        "ItemStack",
+        "VoxelArea",
+        "PcgRandom",
+        "vector2"
+    ]
+}
