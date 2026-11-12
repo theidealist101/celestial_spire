@@ -1,3 +1,4 @@
+---@diagnostic disable: deprecated
 local QUEEN_HEIGHT = 20
 local QUEEN_RADIUS = 20
 
@@ -61,7 +62,7 @@ local function airjump(self, height, speed_factor)
     mobkit.lq_idle(self, 0.5)
 end
 
-local function lq_hover(self, anim)
+local function lq_hover(self, anim, noturn)
     anim = anim or "stand"
     local function func()
         mobkit.animate(self, anim)
@@ -69,7 +70,9 @@ local function lq_hover(self, anim)
         self.gravity = 0
         self.wings:stop_animation()
         self.wings:play_animation("glide", {speed=1, loop=true, blend=0.2})
-		return mobkit.turn2yaw(self, core.dir_to_yaw(self.target:get_pos()-self.object:get_pos()))
+        if not noturn then
+		    return mobkit.turn2yaw(self, core.dir_to_yaw(self.target:get_pos()-self.object:get_pos()))
+        end
     end
     mobkit.queue_low(self, func)
 end
@@ -83,7 +86,8 @@ local function hq_hunt(self, priority, time)
             time = time-self.dtime
             if time <= 0 then return true end
         end
-        local height = mobkit.get_stand_pos(self).y-self.target:get_pos().y
+        local theight = mobkit.get_terrain_height(self.object:get_pos(), 10) or 16
+        local height = mobkit.get_stand_pos(self).y-math.max(self.target:get_pos().y, theight-10)
         if height < QUEEN_HEIGHT and math.random()*QUEEN_HEIGHT > height and self.airjump_timer <= 0 then
             airjump(self, self.jump_height, 0.3)
         end
@@ -271,7 +275,7 @@ local function hq_attack(self, priority)
     local function func()
         time = time-self.dtime
         if time <= 0 then
-            local dir = vector.direction(self.object:get_pos(), self.target:get_pos())
+            local dir = vector.direction(self.object:get_pos(), self.target:get_pos()+vector.new(0, 1, 0))
             local perp = vector.normalize(vector.new(dir.z, 0, -dir.x))*0.3
             for i = -1, 1 do
                 core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
@@ -284,6 +288,30 @@ local function hq_attack(self, priority)
         end
         if mobkit.is_queue_empty_low(self) then
             lq_hover(self, "cast")
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+local function hq_blast(self, priority)
+    local blast
+    local time = 0.5
+    local function func()
+        if time > 0 then
+            time = time-self.dtime
+            if time <= 0 then
+                local pos = self.object:get_pos()
+                pos.y = pos.y+2
+                blast = core.add_entity(pos, "cs_mobs:harpyblast")
+                local rot = vector.dir_to_rotation(self.target:get_pos()-pos)+vector.random_direction()*0.5
+                if blast then
+                    blast:set_rotation(rot)
+                    blast:get_luaentity().queen = self
+                else return true end
+            end
+        elseif not blast or not blast:is_valid() then return true end
+        if mobkit.is_queue_empty_low(self) then
+            lq_hover(self, "cast", time <= 0)
         end
     end
     mobkit.queue_high(self, func, priority)
@@ -313,19 +341,28 @@ core.register_entity("cs_mobs:harpyqueen", {
     airjump_timer = 0,
     logic = function (self)
         update_target(self)
+        local summon_time, attack_time, tele_time = unpack(mobkit.recall(self, "cooldowns") or {0, 0, 0})
         if not self.target then self.object:remove(); return end
         self.airjump_timer = self.airjump_timer-self.dtime
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
         local priority = mobkit.get_queue_priority(self)
         local harpies, thorns = get_add_count(self)
         if priority < 10 then
-            if mobkit.timer(self, 13) and (harpies < 4 or thorns < 4) then
+            if summon_time <= 0 and (harpies < 4 or thorns < 4) then
+                summon_time = math.random(5, 10)
                 if harpies >= 4 or thorns < 4 and math.random() < 0.5 then hq_evoke(self, 10) else hq_summon(self, 10) end
-            elseif mobkit.timer(self, 3) and math.random() < 0.3 then
-                hq_attack(self, 10)
-            elseif mobkit.timer(self, 5) and math.random() < 0.8 then
+            elseif attack_time <= 0 then
+                attack_time = math.random(3, 5)
+                if math.random() < 0.6 then hq_attack(self, 10) else hq_blast(self, 10) end
+            elseif tele_time <= 0 then
+                tele_time = math.random(3, 5)
                 hq_teleport(self, 10)
+            else
+                summon_time = summon_time-1
+                attack_time = attack_time-1
+                tele_time = tele_time-1
             end
+            mobkit.remember(self, "cooldowns", {summon_time, attack_time, tele_time})
         end
         if mobkit.is_queue_empty_high(self) then hq_hunt(self, 0) end
     end,
@@ -370,4 +407,46 @@ core.register_node("cs_mobs:thorn_particle_dummy_node", {
     description = "How did you get this?",
     tiles = {"cs_mobs_thorn_particle.png"},
     groups = {not_in_creative_inventory=1}
+})
+
+core.register_entity("cs_mobs:harpyblast", {
+    initial_properties = {
+        physical = false,
+        pointable = false,
+        visual = "mesh",
+        visual_size = {x=20, y=20, z=400},
+        mesh = "harpyblast.obj",
+        textures = {"harpyblast.png^[opacity:127"},
+        use_texture_alpha = true,
+        glow = 14,
+        static_save = false
+    },
+    pound_immune = true,
+    aim_vel = vector.zero(),
+    time = 5,
+    on_step = function (self, delta)
+        if not mobkit.is_alive(self.queen) or not mobkit.is_alive(self.queen.target) then self.object:remove(); return end
+        self.time = self.time-delta
+        if self.time <= 0 then self.object:remove(); return end
+        local pos = self.object:get_pos()
+        local target_dir = self.queen.target:get_pos()-pos
+        target_dir.y = target_dir.y+1
+        local aiming_dir = mobkit.rot_to_dir(self.object:get_rotation())
+        aiming_dir = aiming_dir*target_dir.y/aiming_dir.y
+        local force = vector.direction(aiming_dir, target_dir)
+        force = force*math.abs(target_dir.y)*1*(2-vector.dot(vector.normalize(self.aim_vel), force))
+        self.aim_vel = self.aim_vel+force*delta
+        local new_aim = aiming_dir+self.aim_vel*delta
+        self.object:set_rotation(mobkit.dir_to_rot(new_aim))
+        for pointed in core.raycast(pos, pos+vector.normalize(aiming_dir)*128) do
+            if pointed.type == "node" then
+                local actual_dir = pointed.intersection_point-pos
+                self.object:set_properties({visual_size={x=20, y=20, z=20+20*vector.length(actual_dir)}})
+                return
+            elseif pointed.type == "object" and pointed.ref:is_player() then
+                pointed.ref:punch(self.object, nil, {damage_groups={fleshy=4}})
+            end
+        end
+        self.object:set_properties({visual_size={x=20, y=20, z=20*128}})
+    end
 })

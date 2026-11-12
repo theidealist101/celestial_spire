@@ -79,7 +79,7 @@ local function hq_attack(self, priority, target)
         time = time-self.dtime
         if time <= 0 then
             core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
-                core.serialize(10*vector.direction(self.object:get_pos(), target:get_pos()))
+                core.serialize(10*vector.direction(self.object:get_pos(), target:get_pos()+vector.new(0, 1, 0)))
             )
             hq_roam(self, priority+1, 5)
             return true
@@ -196,8 +196,10 @@ core.register_entity("cs_mobs:harpy_orb", {
         mesh = "harpy_orb.obj",
         textures = {"harpy_orb.png"},
         collisionbox = {-0.125, -0.125, -0.125, 0.125, 0.125, 0.125},
+        hp_max = 1,
         glow = 14
     },
+    time = 10,
     on_activate = function (self, staticdata)
         if staticdata and staticdata ~= "" then
             local velocity = core.deserialize(staticdata)
@@ -209,6 +211,8 @@ core.register_entity("cs_mobs:harpy_orb", {
         return core.serialize(self.object:get_velocity())
     end,
     on_step = function (self, delta)
+        self.time = self.time-delta
+        if self.time <= 0 then self.object:remove(); return end
         for object in core.objects_inside_radius(self.object:get_pos(), 0.5) do if object:is_player() then
             object:punch(self.object, nil, {damage_groups={fleshy=6}})
             self.object:remove()

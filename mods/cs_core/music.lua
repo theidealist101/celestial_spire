@@ -31,7 +31,6 @@ core.register_globalstep(function()
         if not meta:get("intro_music") and (pos.y >= 24 or vector.distance(pos, celestial_spire.worldspawn) > 12)
         and (core.registered_nodes[core.get_node(pos+down).name].walkable or core.registered_nodes[core.get_node(pos+2*down).name].walkable) then
             meta:set_string("intro_music", "done")
-            core.chat_send_all("sanity")
             core.sound_play("Look-out-upon-the-world", {to_player=player:get_player_name()})
         end
         for _, boss in ipairs(bosses) do
