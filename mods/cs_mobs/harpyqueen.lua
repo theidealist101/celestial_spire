@@ -78,6 +78,8 @@ local function lq_hover(self, anim, noturn)
     mobkit.queue_low(self, func)
 end
 
+local hq_teleport
+
 local function hq_hunt(self, priority, time)
     self.wings:stop_animation()
     self.wings:play_animation("air", {speed=2, loop=true, blend=0.2})
@@ -86,6 +88,9 @@ local function hq_hunt(self, priority, time)
         if time then
             time = time-self.dtime
             if time <= 0 then return true end
+        end
+        if vector.distance(self.object:get_pos(), self.target:get_pos()) < 8 then
+            hq_teleport(self, 20)
         end
         local theight = mobkit.get_terrain_height(self.object:get_pos(), 10) or 16
         local height = mobkit.get_stand_pos(self).y-math.max(self.target:get_pos().y, theight-10)
@@ -100,7 +105,6 @@ local function hq_hunt(self, priority, time)
 end
 
 local pound_immune = {"__builtin:item", "cs_abilities:aerwings"}
-local hq_teleport
 
 local function hq_slam(self, priority)
     local ydir
@@ -148,6 +152,7 @@ local function hq_slam(self, priority)
         if mobkit.is_queue_empty_low(self) then
             mobkit.lq_idle(self, 0.5, stagger and "pound" or "leap")
         end
+        self.wings:play_animation(stagger and "ground" or "air", {speed=2, loop=true, blend=0.2})
     end
     mobkit.queue_high(self, func, priority)
 end
@@ -401,8 +406,10 @@ core.register_entity("cs_mobs:harpyqueen", {
     airjump_timer = 0,
     logic = function (self)
         update_target(self)
-        local summon_time, attack_time, tele_time = unpack(mobkit.recall(self, "cooldowns") or {0, 0, 0})
-        local pound_time = mobkit.recall(self, "pound_time") or 10
+        local summon_time, attack_time, tele_time = unpack(mobkit.recall(self, "cooldowns") or {
+            math.random(10, 15), math.random(10, 15), 10
+        })
+        local pound_time = mobkit.recall(self, "pound_time") or 20
         if not self.target then self.object:remove(); return end
         self.airjump_timer = self.airjump_timer-self.dtime
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
@@ -445,8 +452,45 @@ core.register_entity("cs_mobs:harpyqueen", {
 
 core.register_node("cs_mobs:harpy_throne", { --placeholder
     description = "Harpy Throne",
+    drawtype = "mesh",
+    visual_scale = 2,
+    wield_scale = {x=2, y=2, z=2},
+    mesh = "harpy_throne.obj",
+    tiles = {"harpy_throne.png"},
+    collision_box = {type="fixed", fixed={{-1, -0.5, -0.5, 1, 0.25, 0.5}, {-0.875, -0.5, 0.5, 0.875, 2.25, 1}}},
+    selection_box = {type="fixed", fixed={{-1, -0.5, -0.5, 1, 0.25, 0.5}, {-0.875, -0.5, 0.5, 0.875, 2.25, 1}}},
     paramtype2 = "4dir",
-    groups = {cracky=1}
+    infotext = "Sit in throne",
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1},
+    on_rightclick = function (pos, node, player)
+        player:set_pos(pos+vector.new(0, -0.5, 0))
+        player:set_look_horizontal(node.param2*math.pi*0.5)
+        player:set_look_vertical(0)
+        core.get_meta(pos):set_string("last_player", player:get_player_name())
+        local timer = core.get_node_timer(pos)
+        if timer:is_started() then return end
+        for _, object in pairs(core.object_refs) do
+            local entity = object:get_luaentity()
+            core.chat_send_all(dump(entity))
+            if entity and entity.name == "cs_mobs:harpyqueen" then return end
+        end
+        timer:start(10)
+        core.after(5, function ()
+            for _, p in ipairs(core.get_connected_players()) do
+                if vector.distance(p:get_pos(), pos) < 128 then
+                    core.chat_send_player(p:get_player_name(),
+                        core.colorize("#ff0000", "The flapping of immense wings approaches...")
+                    )
+                end
+            end
+        end)
+    end,
+    on_timer = function (pos)
+        local player = core.get_player_by_name(core.get_meta(pos):get_string("last_player"))
+        if not player then return end
+        core.add_entity(player:get_pos()-core.yaw_to_dir(player:get_look_horizontal())*64+vector.new(0, QUEEN_HEIGHT, 0), "cs_mobs:harpyqueen")
+    end
 })
 
 core.register_entity("cs_mobs:thorn", {
@@ -460,7 +504,16 @@ core.register_entity("cs_mobs:thorn", {
         selectionbox = {-0.75, 0, -0.75, 0.75, 0.75, 0.75}
     },
     pound_immune = 6,
-    on_step = function (self)
+    on_activate = function (self, staticdata)
+        if staticdata and staticdata ~= "" then self.time = tonumber(staticdata)
+        else self.time = math.random(60, 120) end
+    end,
+    get_staticdata = function (self)
+        return tostring(self.time)
+    end,
+    on_step = function (self, delta)
+        self.time = self.time-delta
+        if self.time <= 0 then self.object:remove(); return end
         local pos = self.object:get_pos()
         for object in core.objects_inside_radius(pos, 1) do
             if object:is_player() and mobkit.is_pos_in_box(object:get_pos(), self.object:get_pos(), {-0.75, 0, -0.75, 0.75, 0.75, 0.75}) then

@@ -137,6 +137,19 @@ core.register_globalstep(function(delta)
     end
 end)
 
+core.register_chatcommand("killall", {
+    description = "Kills all animate objects, excluding players, items and other utility objects",
+    privs = {server=true},
+    func = function ()
+        for _, object in pairs(core.object_refs) do
+            local entity = object:get_luaentity()
+            if entity and entity.name ~= "__builtin:item" and entity.name ~= "cs_abilities:aerwings" then
+                object:remove()
+            end
+        end
+    end
+})
+
 local modpath = core.get_modpath(core.get_current_modname()).."/"
 dofile(modpath.."goblins.lua")
 dofile(modpath.."slimes.lua")
