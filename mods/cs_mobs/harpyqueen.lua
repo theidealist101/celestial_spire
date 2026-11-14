@@ -15,7 +15,8 @@ local function actfunc(self, ...)
 end
 
 local function update_target(self)
-    if mobkit.is_alive(self.target) and vector.distance(self.target:get_pos(), self.object:get_pos()) <= 128 then return end
+    if mobkit.is_alive(self.target) and vector.distance(self.target:get_pos(), self.object:get_pos()) <= 128
+    and not (mobkit.get_queue_priority(self) < 10 and mobkit.timer(self, 5)) then return end
     self.target = nil
     local dist
     for _, player in ipairs(core.get_connected_players()) do
@@ -98,6 +99,59 @@ local function hq_hunt(self, priority, time)
     mobkit.queue_high(self, func, priority)
 end
 
+local pound_immune = {"__builtin:item", "cs_abilities:aerwings"}
+local hq_teleport
+
+local function hq_slam(self, priority)
+    local ydir
+    local stagger
+    local function func()
+        if stagger then
+            stagger = stagger-self.dtime
+            if stagger <= 0 then
+                mobkit.clear_queue_low(self)
+                hq_teleport(self, priority+1)
+                return true
+            end
+        end
+        if not ydir then
+            self.object:set_velocity(vector.new(0, -30, 0))
+            ydir = -1
+        elseif ydir < 0 then
+            if self.object:get_velocity().y >= 0 then
+                ydir = 0
+                mobkit.clear_queue_low(self)
+                stagger = 5
+                local pos = self.object:get_pos() --most of this part is copied from cs_abilities/trident.lua with some changes
+                local radius = 6
+                for object in core.objects_inside_radius(pos, radius) do
+                    if object ~= self.object and (object:is_player() or table.indexof(pound_immune, object:get_luaentity().name) < 0) then
+                        object:punch(self.object, nil, {damage_groups={fleshy=12}})
+                    end
+                end
+                core.add_particlespawner({
+                    pos = pos,
+                    radius = {min=vector.zero(), max=vector.new(1, 0, 1)*radius},
+                    vel = {min=vector.new(0, 1, 0), max=vector.new(0, 5, 0)},
+                    acc = vector.new(0, -10, 0),
+                    exptime = {min=0.5, max=1},
+                    amount = 10*radius*radius,
+                    time = 0.01,
+                    node = core.get_node(pos+vector.new(0, -1, 0)),
+                    size = 0,
+                    collisiondetection = true,
+                    collision_removal = true
+                })
+            end
+        end
+        self.gravity = ydir and ydir < 0 and 0 or 0.2
+        if mobkit.is_queue_empty_low(self) then
+            mobkit.lq_idle(self, 0.5, stagger and "pound" or "leap")
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
 local function start_teleport(self, dest)
     local pvel = vector.new(1, 1, 1)*3
     core.add_particlespawner({
@@ -153,29 +207,35 @@ local function end_teleport(self)
     if self.trail then core.delete_particlespawner(self.trail) end
 end
 
-local function hq_teleport(self, priority)
-    local time = 1
-    local teleport
-    local dest
-    local tpos = self.target:get_pos()
-    local pos = self.object:get_pos()
-    repeat
-        local dir = vector2.random_direction()*QUEEN_RADIUS
-        dest = tpos+vector.new(dir.x, QUEEN_HEIGHT, dir.y)
-    until vector.distance(dest, pos) >= QUEEN_RADIUS-1
+hq_teleport = function(self, priority, slam)
+    local time = slam or 1
+    local teleport, dest
+    if not slam then
+        local tpos = self.target:get_pos()
+        local pos = self.object:get_pos()
+        repeat
+            local dir = vector2.random_direction()*QUEEN_RADIUS
+            dest = tpos+vector.new(dir.x, QUEEN_HEIGHT, dir.y)
+        until vector.distance(dest, pos) >= QUEEN_RADIUS-1
+    end
     local function func()
         time = time-self.dtime
         if teleport then
             local vel = self.object:get_velocity()
             if vector.length(vel) < 30 or vector.dot(vel, dest-self.object:get_pos())/vector.length(vel) < 1 then
                 end_teleport(self)
+                if slam then hq_slam(self, priority+1) end
                 return true
             end
         elseif time <= 0 then
             teleport = true
+            if slam then
+                dest = self.target:get_pos()
+                dest.y = dest.y+QUEEN_HEIGHT
+            end
             start_teleport(self, dest)
         elseif mobkit.is_queue_empty_low(self) then
-            lq_hover(self, "teleport")
+            lq_hover(self, slam and "leap" or "teleport")
         end
     end
     mobkit.queue_high(self, func, priority)
@@ -191,7 +251,7 @@ local function get_add_count(self)
                 entity.queen = self
                 harpies = harpies+1
             elseif entity.name == "cs_mobs:thorn" then
-                thorns = thorns+0.1
+                thorns = thorns+0.05
             end
         end
     end
@@ -342,14 +402,19 @@ core.register_entity("cs_mobs:harpyqueen", {
     logic = function (self)
         update_target(self)
         local summon_time, attack_time, tele_time = unpack(mobkit.recall(self, "cooldowns") or {0, 0, 0})
+        local pound_time = mobkit.recall(self, "pound_time") or 10
         if not self.target then self.object:remove(); return end
         self.airjump_timer = self.airjump_timer-self.dtime
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
         local priority = mobkit.get_queue_priority(self)
         local harpies, thorns = get_add_count(self)
         if priority < 10 then
-            if summon_time <= 0 and (harpies < 4 or thorns < 4) then
-                summon_time = math.random(5, 10)
+            if pound_time <= 0 then
+                pound_time = 10
+                summon_time, attack_time, tele_time = 0, 0, 5
+                hq_teleport(self, 10, 2)
+            elseif summon_time <= 0 and (harpies < 4 or thorns < 4) then
+                summon_time = math.random(4, 8)
                 if harpies >= 4 or thorns < 4 and math.random() < 0.5 then hq_evoke(self, 10) else hq_summon(self, 10) end
             elseif attack_time <= 0 then
                 attack_time = math.random(3, 5)
@@ -361,8 +426,10 @@ core.register_entity("cs_mobs:harpyqueen", {
                 summon_time = summon_time-1
                 attack_time = attack_time-1
                 tele_time = tele_time-1
+                pound_time = pound_time-1
             end
             mobkit.remember(self, "cooldowns", {summon_time, attack_time, tele_time})
+            mobkit.remember(self, "pound_time", pound_time)
         end
         if mobkit.is_queue_empty_high(self) then hq_hunt(self, 0) end
     end,
@@ -372,7 +439,7 @@ core.register_entity("cs_mobs:harpyqueen", {
         self.object:add_velocity(dir*3)
     end,
     armor_groups = {fleshy=100},
-    animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}},
+    animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}},
     drop = {"cs_core:royal_seal"}
 })
 

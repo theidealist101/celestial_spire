@@ -141,7 +141,7 @@ core.register_entity("cs_mobs:harpy", {
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
         local priority = mobkit.get_queue_priority(self)
         if priority < 10 then
-            local target = self.queen and self.queen.target or mobkit.get_nearby_player(self)
+            local target = mobkit.get_nearby_player(self) or self.queen and self.queen.target
             if target and (self.queen or not target:get_armor_groups().immortal) then hq_hunt(self, 10, target) end
         end
         if mobkit.is_queue_empty_high(self) then hq_roam(self, 0) end
