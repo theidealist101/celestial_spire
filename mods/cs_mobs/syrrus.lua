@@ -138,6 +138,17 @@ celestial_spire.register_spawn({
     min_dist = 200
 })
 
+local function throw_dagger(itemstack, player)
+    local hand_pos = player:get_pos()+vector.new(0, player:get_properties().eye_height, 0)
+    local dir = player:get_look_dir()
+    local dagger = core.add_entity(hand_pos+dir*2, "cs_mobs:dagger_thrown")
+    if dagger then
+        dagger:set_velocity(dir*30)
+        itemstack:take_item()
+        return itemstack
+    end
+end
+
 core.register_node("cs_mobs:dagger", {
     description = "Throwing Dagger",
     drawtype = "mesh",
@@ -147,7 +158,52 @@ core.register_node("cs_mobs:dagger", {
     wield_scale = {x=2, y=2, z=2},
     node_placement_prediction = "",
     stack_max = 9999,
-    on_place = function () end,
+    on_place = throw_dagger,
+    on_secondary_use = throw_dagger,
+    on_use = throw_dagger
 })
 
-celestial_spire.register_crate_drop("cs_mobs:dagger 8")
+celestial_spire.register_crate_drop("cs_mobs:dagger 4")
+
+core.register_entity("cs_mobs:dagger_thrown", {
+    initial_properties = {
+        physical = true,
+        visual = "mesh",
+        visual_size = {x=20, y=20, z=20},
+        mesh = "dagger2.obj",
+        textures = {"sirrus.png"},
+        collisionbox = {-0.25, -0.25, -0.25, 0.25, 0.25, 0.25}
+    },
+    pound_immune = true,
+    time = 5,
+    on_step = function (self, delta, moveresult)
+        self.time = self.time-delta
+        if self.time <= 0 then self.object:remove(); return end
+        for _, col in ipairs(moveresult.collisions) do
+            if col.type == "node" then self.object:remove(); return end
+        end
+        local pos, vel = self.object:get_pos(), self.object:get_velocity()
+        local dir, speed = vector.normalize(vel), vector.length(vel)
+        local target, dist
+        for _, object in pairs(core.object_refs) do
+            local entity = object:get_luaentity()
+            if mobkit.is_alive(object) and (not entity
+            or entity.name ~= "__builtin:item" and entity.name ~= "cs_abilities:aerwings" and entity.name ~= "cs_mobs:dagger_thrown") then
+                local opos = object:get_pos()
+                local odist = vector.distance(pos, opos)
+                local odiff = vector.dot(dir, vector.direction(pos, opos))
+                if odist < 2 and odiff > -0.5 then
+                    object:punch(self.object, nil, {damage_groups={fleshy=4}})
+                    self.object:remove()
+                    return
+                end
+                if odiff > 0.97 and (not dist or odist < dist) then target = object; dist = odist end
+            end
+        end
+        if target then
+            local turn = delta*3
+            self.object:set_velocity(speed*vector.normalize(dir*(1-turn)+vector.direction(pos, target:get_pos())*turn))
+        end
+        self.object:set_rotation(vector.dir_to_rotation(self.object:get_velocity()))
+    end
+})
