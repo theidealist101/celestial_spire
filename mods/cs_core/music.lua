@@ -17,12 +17,19 @@ local function set_music(player, music)
     music_handles[player] = core.sound_play(music[1], {to_player=player:get_player_name(), fade=1/music[2], loop=true})
 end
 
+local function silence(player)
+    if music_handles[player] then
+        core.sound_stop(music_handles[player])
+        music_data[player] = nil
+    end
+end
+
 core.register_globalstep(function()
     local bosses = {}
     for _, object in pairs(core.object_refs) do
         local entity = object:get_luaentity()
         if entity and boss_music[entity.name] then
-            table.insert(bosses, {object:get_pos(), boss_music[entity.name]})
+            table.insert(bosses, {object:get_pos(), boss_music[entity.name], mobkit.is_alive(entity)})
         end
     end
     for _, player in ipairs(core.get_connected_players()) do
@@ -35,7 +42,7 @@ core.register_globalstep(function()
         end
         for _, boss in ipairs(bosses) do
             if vector.distance(boss[1], pos) <= 128 then
-                set_music(player, boss[2])
+                if boss[3] then set_music(player, boss[2]) else set_music(player) end
                 return
             end
         end

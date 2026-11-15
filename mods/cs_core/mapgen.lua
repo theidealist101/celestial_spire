@@ -25,6 +25,16 @@ local function pos_in_box(pos, minp, maxp)
     and pos.z >= minp.z and pos.z <= maxp.z
 end
 
+local function clamp_chunk_pos(pos, size)
+    pos = vector2.copy(pos)
+    size = size*0.5
+    for c = 1, 2 do
+        local chunkpos = floor(pos[c]*0.0125+0.4)*80+7.5
+        pos[c] = min(max(pos[c], chunkpos-39+size), chunkpos+39-size)
+    end
+    return pos
+end
+
 -- Getting density of clouds in the Cloudlands
 
 local cloudlands_densities_v = {}
@@ -75,8 +85,8 @@ end
 local rand = PcgRandom(core.get_mapgen_setting("seed"))
 
 local airjump_angle = rand:next(1, 100)*0.02*math.pi
-local airjump_ruins = vector2.round(vector2.from_angle(airjump_angle)*500)
-local nest_pos = vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40)
+local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(airjump_angle)*500), 30)
+local nest_pos = clamp_chunk_pos(vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40), 10)
 -- this has to be first so other scripts can easily figure it out themselves
 
 local islands = {}
@@ -91,7 +101,11 @@ aer_ruins[nest_pos] = "nest"
 
 -- Generating the harpy queen arena
 
-local parthenon_pos = vector2.round(vector2.from_angle(airjump_angle+rand:next(30, 70)*0.02*math.pi)*400)
+local parthenon_pos
+repeat
+    parthenon_pos = vector2.round(vector2.from_angle(airjump_angle+rand:next(30, 70)*0.02*math.pi)*400)
+until vector.equals(parthenon_pos, clamp_chunk_pos(parthenon_pos, 12))
+
 local parthenon_w = rand:next(3, 6)
 local parthenon_l = 9-parthenon_w
 local parthenon_size = vector2.new(
@@ -333,6 +347,8 @@ local island_noise_data = {}
 local parthenon_noise
 local parthenon_noise_data = {}
 
+local test = false
+
 -- The big function itself
 
 core.register_on_generated(function(_, minp, maxp, seed)
@@ -357,9 +373,19 @@ core.register_on_generated(function(_, minp, maxp, seed)
 
     local rng = PcgRandom(seed)
 
+    -- A little testing function to show the position of mapgen areas
+    -- On default settings it appears that each mapgen area is an 80x80x80 mapchunk,
+    -- with the central ones on each axis ranging from -32 to 47 inclusive
+
+    if test then
+        test = false
+        for x = minp.x, maxp.x do for y = minp.y, maxp.y do for z = minp.z, maxp.z do
+            data[area:index(x, y, z)] = c_bricks
+        end end end
+
     -- Below the Cloudlands, place void
 
-    if maxp.y < CLOUDLANDS_START then
+    elseif maxp.y < CLOUDLANDS_START then
         for y = minp.y, maxp.y do
             if y < VOID_END then
                 for x = minp.x, maxp.x do for z = minp.z, maxp.z do
@@ -392,7 +418,7 @@ core.register_on_generated(function(_, minp, maxp, seed)
                         end
                     end
                     local ni = sl*sl*(z-minp.z)+sl*(y-minp.y)+x-minp.x+1
-                    if idist then --first check if we're in an island
+                    if idist and y <= CLOUDLANDS_END then --first check if we're in an island
                         local campfire = idefs.campfire and x == idefs.campfire.x and z == idefs.campfire.y
                         local idensity = island_density(idist, y)+island_noise_data[ni]
                         if idensity >= 0 then

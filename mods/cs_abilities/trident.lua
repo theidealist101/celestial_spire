@@ -23,7 +23,7 @@ local function start_pound(_, player, pointed)
             return
         end
     end
-    pound_data[player] = 6
+    pound_data[player] = 3-player:get_velocity().y*0.2
     enemy_data[player] = {}
     player:add_velocity(vector.new(0, POUND_SPEED, 0))
     return ItemStack("cs_abilities:trident_charged")
@@ -111,7 +111,7 @@ core.register_globalstep(function(delta)
             restock_tridents(player)
         end
         if t ~= 0 then
-            pound_data[player] = t+delta*20
+            pound_data[player] = t+delta*30
             if t < 0 and pound_data[player] > 0 then pound_data[player] = 0 end
         end
         if t > 7 then
@@ -122,6 +122,7 @@ core.register_globalstep(function(delta)
                 and (object:is_player() or table.indexof(pound_immune, object:get_luaentity().name) < 0) then
                     local immune = not object:is_player() and object:get_luaentity().pound_immune
                     if not immune then
+                        --core.chat_send_all(pound_data[player])
                         object:punch(player, nil, {damage_groups={fleshy=pound_data[player]}},
                             vector.direction(player:get_pos(), object:get_pos())
                         )

@@ -4,7 +4,7 @@ mobkit.terminal_velocity = 1000000
 
 math.hypot = math.hypot
 
-function celestial_spire.vitals(self)
+function celestial_spire.vitals(self, die_func)
     mobkit.vitals(self)
     if self.hp <= 0 then
         self.object:set_properties({static_save=false})
@@ -14,7 +14,7 @@ function celestial_spire.vitals(self)
             else core.add_item(self.object:get_pos(), type(i) == "table" and i[1] or i) end
         end end
         mobkit.clear_queue_high(self)
-        mobkit.hq_die(self)
+        if die_func then die_func(self) else mobkit.hq_die(self) end
         return true
     end
 end

@@ -62,9 +62,19 @@ core.register_abm({
     end
 })
 
+local function clamp_chunk_pos(pos, size)
+    pos = vector2.copy(pos)
+    size = size*0.5
+    for c = 1, 2 do
+        local chunkpos = math.floor(pos[c]*0.0125+0.4)*80+7.5
+        pos[c] = math.min(math.max(pos[c], chunkpos-39+size), chunkpos+39-size)
+    end
+    return pos
+end
+
 local rand = PcgRandom(core.get_mapgen_setting("seed"))
-local airjump_ruins = vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*500)
-local nest_pos = vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40)
+local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*500), 30)
+local nest_pos = clamp_chunk_pos(vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40), 10)
 celestial_spire.worldspawn = vector.new(nest_pos.x, 11, nest_pos.y)
 
 core.register_on_newplayer(function(player)

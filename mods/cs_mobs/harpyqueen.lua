@@ -185,10 +185,12 @@ local function start_teleport(self, dest)
         attached = self.object,
         exptime = {min=0.5, max=1}
     })
-    self.object:set_velocity(vector.direction(self.object:get_pos(), dest)*50)
-    local rot = vector.dir_to_rotation(self.target:get_pos()-dest)
-    rot.x = 0
-    self.object:set_rotation(rot)
+    if dest then
+        self.object:set_velocity(vector.direction(self.object:get_pos(), dest)*50)
+        local rot = vector.dir_to_rotation(self.target:get_pos()-dest)
+        rot.x = 0
+        self.object:set_rotation(rot)
+    end
 end
 
 local function end_teleport(self)
@@ -271,7 +273,8 @@ local function hq_summon(self, priority)
             local tpos = self.target:get_pos()
             local yaw = core.dir_to_yaw(self.object:get_pos()-tpos)
             local pvel = vector.new(1, 1, 1)*2
-            for i = -0.5, 0.5 do
+            local n = mobkit.recall(self, "phase") == 3 and 1.5 or 0.5
+            for i = -n, n do
                 local pos = tpos+vector.rotate(vector.new(0, 8, QUEEN_RADIUS), vector.new(0, yaw+i, 0))
                 local add = core.add_entity(pos, "cs_mobs:harpy")
                 if add then
@@ -303,7 +306,7 @@ local function hq_evoke(self, priority)
     local function func()
         if time == 2 then
             local tpos = vector.round(self.target:get_pos())
-            for _ = 1, 10 do
+            for _ = 1, (mobkit.recall(self, "phase") or 1)*5+5 do
                 local pos = tpos+vector.new(math.random(-10, 10), 0, math.random(-10, 10))
                 local height = mobkit.get_terrain_height(pos, 32)
                 if height then
@@ -342,10 +345,28 @@ local function hq_attack(self, priority)
         if time <= 0 then
             local dir = vector.direction(self.object:get_pos(), self.target:get_pos()+vector.new(0, 1, 0))
             local perp = vector.normalize(vector.new(dir.z, 0, -dir.x))*0.3
-            for i = -1, 1 do
-                core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
-                    core.serialize(10*vector.normalize(dir+perp*i))
-                )
+            local up = vector.new(0, 1, 0)
+            local phase = mobkit.recall(self, "phase")
+            if phase == 3 then
+                core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb", core.serialize(10*dir))
+                for i = 1, 7 do
+                    core.after(i*0.125, function ()
+                        core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
+                            core.serialize(10*vector.normalize(dir+perp*(math.random()*2-1)+up*(math.random()*2-1)))
+                        )
+                    end)
+                end
+            else
+                for i = -1, 1 do
+                    core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
+                        core.serialize(10*vector.normalize(dir+perp*i))
+                    )
+                end
+                if phase == 2 then for i = -0.5, 0.5 do for j = -1, 1, 2 do
+                    core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
+                        core.serialize(10*vector.normalize(dir+perp*i+up*j))
+                    )
+                end end end
             end
             attacks = attacks-1
             time = 1
@@ -359,12 +380,13 @@ local function hq_attack(self, priority)
 end
 
 local function hq_blast(self, priority)
-    local blast
+    local blast, blast2
     local time = 0.5
     local function func()
         if time > 0 then
             time = time-self.dtime
             if time <= 0 then
+                local phase = mobkit.recall(self, "phase")
                 local pos = self.object:get_pos()
                 pos.y = pos.y+2
                 blast = core.add_entity(pos, "cs_mobs:harpyblast")
@@ -372,7 +394,16 @@ local function hq_blast(self, priority)
                 if blast then
                     blast:set_rotation(rot)
                     blast:get_luaentity().queen = self
+                    if phase == 2 then blast:get_luaentity().time = 10 end
                 else return true end
+                if phase == 3 then
+                    blast2 = core.add_entity(pos, "cs_mobs:harpyblast")
+                    local rot2 = vector.dir_to_rotation(self.target:get_pos()-pos)+vector.random_direction()*0.5
+                    if blast2 then
+                        blast2:set_rotation(rot2)
+                        blast2:get_luaentity().queen = self
+                    end
+                end
             end
         elseif not blast or not blast:is_valid() then return true end
         if mobkit.is_queue_empty_low(self) then
@@ -380,6 +411,73 @@ local function hq_blast(self, priority)
         end
     end
     mobkit.queue_high(self, func, priority)
+end
+
+local function fib_sphere(n) --sphere spacing algorithm from https://www.youtube.com/watch?v=c-6DV4ZyCdo
+    local x = 0.1+1.2*n
+    local out = {}
+    local pi, sign, sqrt, abs, sin, cos = math.pi, math.sign, math.sqrt, math.abs, math.sin, math.cos
+    for s = 1/(n-1)-1, 1-1/(n-1), (2-2/(n-1))/(n-1) do
+        local yaw = s*x
+        local pitch = pi*0.5*sign(s)*(1-sqrt(1-abs(s)))
+        table.insert(out, mobkit.rot_to_dir({x=pitch, y=yaw}))
+    end
+    return out
+end
+
+local function hq_scream(self)
+    local timer
+    local bullets = fib_sphere(100)
+    local function func()
+        if not timer then
+            timer = 3
+        end
+        timer = timer-self.dtime
+        if timer <= 0 then return true end
+        if #bullets > 0 then for _ = 1, 5 do
+            local dir = table.remove(bullets, math.random(#bullets))
+            core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb", core.serialize(10*dir))
+        end end
+        if mobkit.is_queue_empty_low(self) then
+            lq_hover(self, "scream", true)
+        end
+    end
+    mobkit.queue_high(self, func, 100)
+end
+
+local function hq_die(self)
+	local timer = 5
+	local start = true
+	local function func()
+        self.gravity = 0
+        self.object:set_velocity(vector.zero())
+		if start then
+            self.object:set_pos(self.object:get_pos()+vector.new(0, 2, 0))
+            mobkit.clear_queue_low(self)
+            lq_hover(self, "scream", true)
+            local pvel = vector.new(1, 1, 1)*20
+            core.add_particlespawner({
+                amount = 4000,
+                time = 4,
+                texture = "cs_mobs_harpyqueen_particle.png",
+                size = 2,
+                animation = {type="sheet_2d", frames_w=2, frames_h=1, frame_length=0.2},
+                glow = 14,
+                pos = vector.zero(),
+                attached = self.object,
+                vel = {min=-pvel, max=pvel},
+                exptime = {min=0.5, max=1},
+            })
+			self.logic = function() end
+			start = false
+		end
+		timer = timer-self.dtime
+		if timer < 0 then
+            start_teleport(self)
+			self.object:remove()
+		end
+	end
+	mobkit.queue_high(self, func, 100)
 end
 
 core.register_entity("cs_mobs:harpyqueen", {
@@ -395,7 +493,7 @@ core.register_entity("cs_mobs:harpyqueen", {
     },
     timeout = 300,
     buoyancy = 1,
-    max_hp = 200,
+    max_hp = 150,
     max_speed = 20,
     jump_height = 2,
     gravity = 0.2,
@@ -407,22 +505,30 @@ core.register_entity("cs_mobs:harpyqueen", {
     logic = function (self)
         update_target(self)
         local summon_time, attack_time, tele_time = unpack(mobkit.recall(self, "cooldowns") or {
-            math.random(10, 15), math.random(10, 15), 10
+            math.random(10, 15), 10, math.random(10, 12)
         })
         local pound_time = mobkit.recall(self, "pound_time") or 20
         if not self.target then self.object:remove(); return end
         self.airjump_timer = self.airjump_timer-self.dtime
-        if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
+        local phase = mobkit.recall(self, "phase") or 1
+        local step_rate = phase == 1 and 1 or phase == 2 and 0.8 or 0.5
+        if not mobkit.timer(self, step_rate) or celestial_spire.vitals(self, hq_die) then return end
         local priority = mobkit.get_queue_priority(self)
         local harpies, thorns = get_add_count(self)
+        local add_cap = 2+phase
         if priority < 10 then
-            if pound_time <= 0 then
+            local tphase = math.floor(4-3*self.hp/self.max_hp)
+            if tphase ~= phase then
+                hq_scream(self)
+                mobkit.remember(self, "phase", tphase)
+                return
+            elseif pound_time <= 0 then
                 pound_time = 10
                 summon_time, attack_time, tele_time = 0, 0, 5
                 hq_teleport(self, 10, 2)
-            elseif summon_time <= 0 and (harpies < 4 or thorns < 4) then
+            elseif summon_time <= 0 and (harpies < add_cap or thorns < add_cap) then
                 summon_time = math.random(4, 8)
-                if harpies >= 4 or thorns < 4 and math.random() < 0.5 then hq_evoke(self, 10) else hq_summon(self, 10) end
+                if harpies >= add_cap or thorns < add_cap and math.random() < 0.4 then hq_evoke(self, 10) else hq_summon(self, 10) end
             elseif attack_time <= 0 then
                 attack_time = math.random(3, 5)
                 if math.random() < 0.6 then hq_attack(self, 10) else hq_blast(self, 10) end
@@ -433,7 +539,7 @@ core.register_entity("cs_mobs:harpyqueen", {
                 summon_time = summon_time-1
                 attack_time = attack_time-1
                 tele_time = tele_time-1
-                pound_time = pound_time-1
+                pound_time = pound_time-step_rate
             end
             mobkit.remember(self, "cooldowns", {summon_time, attack_time, tele_time})
             mobkit.remember(self, "pound_time", pound_time)
@@ -446,7 +552,7 @@ core.register_entity("cs_mobs:harpyqueen", {
         self.object:add_velocity(dir*3)
     end,
     armor_groups = {fleshy=100},
-    animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}},
+    animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}, scream={}},
     drop = {"cs_core:royal_seal"}
 })
 
@@ -464,6 +570,8 @@ core.register_node("cs_mobs:harpy_throne", { --placeholder
     sounds = sounds.node_sound_stone_defaults(),
     groups = {cracky=1},
     on_rightclick = function (pos, node, player)
+        celestial_spire.set_respawn(player, pos)
+        core.chat_send_player(player:get_player_name(), core.colorize("#00ff00", "Respawn point set!"))
         player:set_pos(pos+vector.new(0, -0.5, 0))
         player:set_look_horizontal(node.param2*math.pi*0.5)
         player:set_look_vertical(0)
@@ -472,7 +580,6 @@ core.register_node("cs_mobs:harpy_throne", { --placeholder
         if timer:is_started() then return end
         for _, object in pairs(core.object_refs) do
             local entity = object:get_luaentity()
-            core.chat_send_all(dump(entity))
             if entity and entity.name == "cs_mobs:harpyqueen" then return end
         end
         timer:start(10)
@@ -480,7 +587,7 @@ core.register_node("cs_mobs:harpy_throne", { --placeholder
             for _, p in ipairs(core.get_connected_players()) do
                 if vector.distance(p:get_pos(), pos) < 128 then
                     core.chat_send_player(p:get_player_name(),
-                        core.colorize("#ff0000", "The flapping of immense wings approaches...")
+                        core.colorize("#ff0000", "The flapping of regal wings approaches...")
                     )
                 end
             end
@@ -489,7 +596,7 @@ core.register_node("cs_mobs:harpy_throne", { --placeholder
     on_timer = function (pos)
         local player = core.get_player_by_name(core.get_meta(pos):get_string("last_player"))
         if not player then return end
-        core.add_entity(player:get_pos()-core.yaw_to_dir(player:get_look_horizontal())*64+vector.new(0, QUEEN_HEIGHT, 0), "cs_mobs:harpyqueen")
+        core.add_entity(player:get_pos()-core.yaw_to_dir(player:get_look_horizontal())*32+vector.new(0, QUEEN_HEIGHT, 0), "cs_mobs:harpyqueen")
     end
 })
 
@@ -516,7 +623,7 @@ core.register_entity("cs_mobs:thorn", {
         if self.time <= 0 then self.object:remove(); return end
         local pos = self.object:get_pos()
         for object in core.objects_inside_radius(pos, 1) do
-            if object:is_player() and mobkit.is_pos_in_box(object:get_pos(), self.object:get_pos(), {-0.75, 0, -0.75, 0.75, 0.75, 0.75}) then
+            if object:is_player() and mobkit.is_pos_in_box(object:get_pos(), self.object:get_pos(), {-0.75, -0.25, -0.75, 0.75, 0.75, 0.75}) then
                 object:punch(self.object, nil, {damage_groups={fleshy=6}})
             end
         end
@@ -525,7 +632,9 @@ core.register_entity("cs_mobs:thorn", {
 
 core.register_node("cs_mobs:thorn_particle_dummy_node", {
     description = "How did you get this?",
+    drawtype = "allface",
     tiles = {"cs_mobs_thorn_particle.png"},
+    use_texture_alpha = "clip",
     groups = {not_in_creative_inventory=1}
 })
 
