@@ -140,8 +140,19 @@ celestial_spire.register_spawn({
 
 local dagger_time = {}
 
-local function throw_dagger(itemstack, player)
-    if dagger_time[player] and dagger_time[player] > 0 then return end
+local function throw_dagger(itemstack, player, check)
+    if check and dagger_time[player] and dagger_time[player] > 0 then
+        if dagger_time[player] < 0.2 then
+            core.after(dagger_time[player], function ()
+                local inv = player:get_inventory()
+                if inv:contains_item("main", "cs_mobs:dagger") and throw_dagger(ItemStack("cs_mobs:dagger 2"), player) then
+                    inv:remove_item("main", "cs_mobs:dagger")
+                end
+            end)
+            dagger_time[player] = 0.5
+        end
+        return
+    end
     local hand_pos = player:get_pos()+vector.new(0, player:get_properties().eye_height, 0)
     local dir = player:get_look_dir()
     local dagger = core.add_entity(hand_pos+dir*2, "cs_mobs:dagger_thrown")
@@ -207,7 +218,7 @@ core.register_entity("cs_mobs:dagger_thrown", {
                     self.object:remove()
                     return
                 end
-                if odiff > 0.97 and (not dist or odist < dist) then target = object; dist = odist end
+                if odiff > 0.98 and (not dist or odist < dist) then target = object; dist = odist end
             end
         end
         if target then
