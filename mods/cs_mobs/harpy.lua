@@ -166,7 +166,7 @@ core.register_craftitem("cs_mobs:chicken", {
     on_use = core.item_eat(12)
 })
 
-celestial_spire.register_crate_drop("cs_mobs:chicken", 0.3)
+--celestial_spire.register_crate_drop("cs_mobs:chicken", 0.3)
 
 celestial_spire.register_spawn({
     entity = "cs_mobs:harpy",

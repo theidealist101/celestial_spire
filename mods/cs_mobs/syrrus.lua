@@ -138,11 +138,15 @@ celestial_spire.register_spawn({
     min_dist = 200
 })
 
+local dagger_time = {}
+
 local function throw_dagger(itemstack, player)
+    if dagger_time[player] and dagger_time[player] > 0 then return end
     local hand_pos = player:get_pos()+vector.new(0, player:get_properties().eye_height, 0)
     local dir = player:get_look_dir()
     local dagger = core.add_entity(hand_pos+dir*2, "cs_mobs:dagger_thrown")
     if dagger then
+        dagger_time[player] = 0.5
         dagger:set_velocity(dir*30)
         itemstack:take_item()
         return itemstack
@@ -163,7 +167,13 @@ core.register_node("cs_mobs:dagger", {
     on_use = throw_dagger
 })
 
-celestial_spire.register_crate_drop("cs_mobs:dagger 4")
+celestial_spire.register_crate_drop("cs_mobs:dagger 2")
+
+core.register_globalstep(function(delta)
+    for _, player in ipairs(core.get_connected_players()) do
+        dagger_time[player] = (dagger_time[player] or 0)-delta
+    end
+end)
 
 core.register_entity("cs_mobs:dagger_thrown", {
     initial_properties = {
@@ -187,12 +197,12 @@ core.register_entity("cs_mobs:dagger_thrown", {
         local target, dist
         for _, object in pairs(core.object_refs) do
             local entity = object:get_luaentity()
-            if mobkit.is_alive(object) and (not entity
+            if mobkit.is_alive(object) and object:get_properties().pointable and (not entity
             or entity.name ~= "__builtin:item" and entity.name ~= "cs_abilities:aerwings" and entity.name ~= "cs_mobs:dagger_thrown") then
                 local opos = object:get_pos()
                 local odist = vector.distance(pos, opos)
                 local odiff = vector.dot(dir, vector.direction(pos, opos))
-                if odist < 2 and odiff > -0.5 then
+                if odist < 2 and odiff > -0.5 and not (entity and entity.deflect and entity:deflect(self.object)) then
                     object:punch(self.object, nil, {damage_groups={fleshy=4}})
                     self.object:remove()
                     return
@@ -204,6 +214,6 @@ core.register_entity("cs_mobs:dagger_thrown", {
             local turn = delta*3
             self.object:set_velocity(speed*vector.normalize(dir*(1-turn)+vector.direction(pos, target:get_pos())*turn))
         end
-        self.object:set_rotation(vector.dir_to_rotation(self.object:get_velocity()))
+        self.object:set_rotation(vector.dir_to_rotation(-self.object:get_velocity()))
     end
 })

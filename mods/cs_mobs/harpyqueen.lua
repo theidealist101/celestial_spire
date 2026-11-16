@@ -345,7 +345,7 @@ local function hq_attack(self, priority)
         if time <= 0 then
             local dir = vector.direction(self.object:get_pos(), self.target:get_pos()+vector.new(0, 1, 0))
             local perp = vector.normalize(vector.new(dir.z, 0, -dir.x))*0.3
-            local up = vector.new(0, 1, 0)
+            local up = vector.new(0, 0.5, 0)
             local phase = mobkit.recall(self, "phase")
             if phase == 3 then
                 core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb", core.serialize(10*dir))
@@ -493,7 +493,7 @@ core.register_entity("cs_mobs:harpyqueen", {
     },
     timeout = 300,
     buoyancy = 1,
-    max_hp = 150,
+    max_hp = 200,
     max_speed = 20,
     jump_height = 2,
     gravity = 0.2,
@@ -551,8 +551,27 @@ core.register_entity("cs_mobs:harpyqueen", {
         mobkit.hurt(self, toolcaps.damage_groups.fleshy or 1)
         self.object:add_velocity(dir*3)
     end,
+    deflect = function (self, dagger)
+        if mobkit.get_queue_priority(self) > 0 then return end
+        mobkit.clear_queue_low(self)
+        mobkit.lq_idle(self, 0.2, "dab")
+        local pos, vel = dagger:get_pos(), dagger:get_velocity()
+        local targets = {}
+        for object in core.objects_inside_radius(pos, 64) do
+            if vector.dot(object:get_pos()-pos, vel) < 0 then
+                table.insert(targets, object)
+            end
+        end
+        if #targets > 0 then
+            dagger:set_velocity(vector.length(vel)*vector.direction(pos, targets[math.random(#targets)]:get_pos()))
+        else
+            local newvel = vector.length(vel)*vector.random_direction()
+            dagger:set_velocity(vector.dot(vel, newvel) > 0 and -newvel or newvel)
+        end
+        return true
+    end,
     armor_groups = {fleshy=100},
-    animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}, scream={}},
+    animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}, scream={}, dab={}},
     drop = {"cs_core:royal_seal"}
 })
 
@@ -573,7 +592,7 @@ core.register_node("cs_mobs:harpy_throne", { --placeholder
         celestial_spire.set_respawn(player, pos)
         core.chat_send_player(player:get_player_name(), core.colorize("#00ff00", "Respawn point set!"))
         player:set_pos(pos+vector.new(0, -0.5, 0))
-        player:set_look_horizontal(node.param2*math.pi*0.5)
+        player:set_look_horizontal(math.pi-node.param2*math.pi*0.5)
         player:set_look_vertical(0)
         core.get_meta(pos):set_string("last_player", player:get_player_name())
         local timer = core.get_node_timer(pos)
