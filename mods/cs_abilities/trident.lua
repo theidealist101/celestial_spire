@@ -81,7 +81,8 @@ core.register_node("cs_abilities:trident", {
     stack_max = 1,
     tool_capabilities = {full_punch_interval=1, damage_groups={fleshy=6}},
     on_place = start_pound,
-    on_secondary_use = start_pound
+    on_secondary_use = start_pound,
+    on_drop = function () end
 })
 
 core.register_node("cs_abilities:trident_charged", {
@@ -95,7 +96,8 @@ core.register_node("cs_abilities:trident_charged", {
     stack_max = 1,
     on_place = function () end,
     on_use = function () end,
-    groups = {not_in_creative_inventory=1}
+    groups = {not_in_creative_inventory=1},
+    on_drop = function () end
 })
 
 core.register_on_joinplayer(function(player)

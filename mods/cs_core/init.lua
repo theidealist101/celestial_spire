@@ -40,6 +40,7 @@ core.register_alias("mapgen_water_source", "cs_core:cloud")
 
 core.register_on_joinplayer(function(player)
     player:set_clouds({height=-64})
+    core.chat_send_all(dump(celestial_spire.worldspawn))
 end)
 
 local old_register_node = core.register_node
@@ -73,13 +74,20 @@ local function clamp_chunk_pos(pos, size)
 end
 
 local rand = PcgRandom(core.get_mapgen_setting("seed"))
-local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*500), 30)
-local nest_pos = clamp_chunk_pos(vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40), 10)
-celestial_spire.worldspawn = vector.new(nest_pos.x, 11, nest_pos.y)
+local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*500), 40)
+local nest_pos = clamp_chunk_pos(vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40), 16)
+celestial_spire.worldspawn = vector.new(nest_pos.x, 17, nest_pos.y)
+
+local function fix_light()
+    local offset = vector.new(16, 16, 16)
+    local done = core.fix_light(celestial_spire.worldspawn-offset, celestial_spire.worldspawn+offset)
+    if not done then core.after(0.1, fix_light) end
+end
 
 core.register_on_newplayer(function(player)
     player:get_meta():set_string("respawn", core.serialize(celestial_spire.worldspawn))
     player:set_pos(celestial_spire.worldspawn)
+    fix_light()
 end)
 
 local modpath = core.get_modpath(core.get_current_modname()).."/"

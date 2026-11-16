@@ -58,7 +58,8 @@ core.register_node("cs_abilities:speargun", {
     tool_capabilities = {groupcaps={}},
     on_use = speargun_use,
     on_place = speargun_use,
-    on_secondary_use = speargun_use
+    on_secondary_use = speargun_use,
+    on_drop = function () end
 })
 
 core.register_node("cs_abilities:speargun_empty", {
@@ -73,7 +74,8 @@ core.register_node("cs_abilities:speargun_empty", {
     stack_max = 1,
     on_place = function () end,
     on_use = function () end,
-    groups = {not_in_creative_inventory=1}
+    groups = {not_in_creative_inventory=1},
+    on_drop = function () end
 })
 
 core.register_entity("cs_abilities:gunspear", {

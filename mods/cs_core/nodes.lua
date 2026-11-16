@@ -279,6 +279,7 @@ I feel myself growing weak, I can only keep running so long. I doubt I will live
 
 I shall lay it alongside this tablet, near the ruins of the airjump shrine,
 out of reach of the goblins that now infest the place.
+The chest contains the last remaining tridents, our traditional weapons.
 If anyone happens upon this, take care of the egg for me.
 
 If you are the one born from the egg, then good luck.]]
@@ -297,6 +298,37 @@ core.register_node("cs_core:nest_tablet", {
     infotext = "Read tablet",
     on_rightclick = function (_, _, player)
         core.chat_send_player(player:get_player_name(), core.colorize("#ffff00", nest_tablet_text))
+    end
+})
+
+local queen_tablet_text = [[We the Queen Celeste of all the aerfolk give this commandment unto our subjects.
+We are in dire need. The Spireblight is encroaching upon us.
+Its effects we have seen; the afflicted gain unnatural powers at the cost of their minds.
+The numbers of our people dwindle, and something must be done.
+
+We have arrived at the decision to prepare for an invasion of this accursed tower.
+Arms shall be manufactured and stockpiled in all quarters.
+Tridents and spearguns shall be kept at the treasury next to the Spire itself,
+that in time of need our people may take refuge therein.
+
+The incursion must wait a short time, we are not ready for the task.
+We feel a tiredness setting on - we must rest for a time -
+as soon as the fatigue departs we shall lead our people to victory.]]
+
+core.register_node("cs_core:queen_tablet", {
+    description = "Queen Tablet",
+    drawtype = "nodebox",
+    node_box = {type="fixed", fixed={-0.375, -0.5, -0.25, 0.375, 0.5, 0.25}},
+    tiles = {"cs_core_aer_tablet_top.png", "cs_core_aer_tablet_top.png", "cs_core_aer_tablet_side.png",
+        "cs_core_aer_tablet_side.png", "cs_core_aer_tablet.png", "cs_core_aer_tablet.png"},
+    paramtype = "light",
+    sunlight_propagates = true,
+    paramtype2 = "4dir",
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1},
+    infotext = "Read tablet",
+    on_rightclick = function (_, _, player)
+        core.chat_send_player(player:get_player_name(), core.colorize("#ffff00", queen_tablet_text))
     end
 })
 
@@ -384,4 +416,68 @@ core.register_node("cs_core:silly_water_flowing", {
 core.register_craftitem("cs_core:royal_seal", {
     description = "Royal Seal",
     inventory_image = "cs_core_royal_seal.png"
+})
+
+local function register_chest(name, defs)
+    core.register_node(name, {
+        description = defs.description,
+        drawtype = "mesh",
+        mesh = "chest.obj",
+        tiles = {defs.tile},
+        visual_scale = 2,
+        wield_scale = {x=2, y=2, z=2},
+        collision_box = {type="fixed", fixed={-0.75, -0.5, -0.5, 0.75, 0.5, 0.5}},
+        selection_box = {type="fixed", fixed={-0.75, -0.5, -0.5, 0.75, 0.5, 0.5}},
+        paramtype = "light",
+        paramtype2 = "4dir",
+        sounds = sounds.node_sound_wood_defaults(),
+        groups = {choppy=1},
+        infotext = "Collect gear from chest",
+        on_rightclick = function (pos, node, player, ...)
+            if defs.on_rightclick(pos, node, player, ...) then
+                core.swap_node(pos, {name=name.."_open", param1=node.param1, param2=node.param2})
+            end
+            return player:get_wielded_item()
+        end
+    })
+    core.register_node(name.."_open", {
+        description = defs.description,
+        drawtype = "mesh",
+        mesh = "chest_open.obj",
+        tiles = {defs.tile},
+        visual_scale = 2,
+        wield_scale = {x=2, y=2, z=2},
+        collision_box = {type="fixed", fixed={-0.75, -0.5, -0.5, 0.75, 0.125, 0.5}},
+        selection_box = {type="fixed", fixed={-0.75, -0.5, -0.5, 0.75, 0.125, 0.5}},
+        paramtype = "light",
+        paramtype2 = "4dir",
+        sounds = sounds.node_sound_wood_defaults(),
+        groups = {choppy=1, not_in_creative_inventory=1},
+        infotext = "Collect gear from chest",
+        on_rightclick = function(pos, node, player, ...)
+            defs.on_rightclick(pos, node, player, ...)
+            return player:get_wielded_item()
+        end
+    })
+end
+
+register_chest("cs_core:nest_chest", {
+    description = "Nest Chest",
+    tile = "chest.png",
+    on_rightclick = function (_, _, player)
+        celestial_spire.grant_ability(player, "trident")
+        return true
+    end
+})
+
+register_chest("cs_core:royal_chest", {
+    description = "Royal Chest",
+    tile = "royal_chest.png",
+    on_rightclick = function (_, _, player, itemstack)
+        if itemstack:get_name() == "cs_core:royal_seal" then
+            celestial_spire.grant_ability(player, "speargun")
+            return true
+        end
+        core.chat_send_player(player:get_player_name(), core.colorize("#ffff00", "The chest is locked with a royal seal."))
+    end
 })

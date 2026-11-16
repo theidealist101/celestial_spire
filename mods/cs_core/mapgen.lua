@@ -26,11 +26,19 @@ local function pos_in_box(pos, minp, maxp)
 end
 
 local function clamp_chunk_pos(pos, size)
+    local height
+    if pos.z then
+        pos = vector2.new(pos.x, pos.z)
+        height = pos.y
+    end
     pos = vector2.copy(pos)
     size = size*0.5
     for c = 1, 2 do
         local chunkpos = floor(pos[c]*0.0125+0.4)*80+7.5
         pos[c] = min(max(pos[c], chunkpos-39+size), chunkpos+39-size)
+    end
+    if height then
+        pos = vector.new(pos.x, height, pos.y)
     end
     return pos
 end
@@ -85,15 +93,15 @@ end
 local rand = PcgRandom(core.get_mapgen_setting("seed"))
 
 local airjump_angle = rand:next(1, 100)*0.02*math.pi
-local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(airjump_angle)*500), 30)
-local nest_pos = clamp_chunk_pos(vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40), 10)
+local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(airjump_angle)*500), 40)
+local nest_pos = clamp_chunk_pos(vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40), 16)
 -- this has to be first so other scripts can easily figure it out themselves
 
 local islands = {}
 islands[airjump_ruins] = {radius=40, unradius=1/40}
 
 airjump_ruins = vector.new(airjump_ruins.x, CLOUDLANDS_END-6, airjump_ruins.y)
-nest_pos = vector.new(nest_pos.x, CLOUDLANDS_END-6, nest_pos.y)
+nest_pos = vector.new(nest_pos.x, CLOUDLANDS_END, nest_pos.y)
 
 local aer_ruins = {}
 aer_ruins[airjump_ruins] = "airjump_ruins"
@@ -101,10 +109,7 @@ aer_ruins[nest_pos] = "nest"
 
 -- Generating the harpy queen arena
 
-local parthenon_pos
-repeat
-    parthenon_pos = vector2.round(vector2.from_angle(airjump_angle+rand:next(30, 70)*0.02*math.pi)*400)
-until vector.equals(parthenon_pos, clamp_chunk_pos(parthenon_pos, 12))
+local parthenon_pos = vector2.round(vector2.from_angle(airjump_angle+rand:next(30, 70)*0.02*math.pi)*400)
 
 local parthenon_w = rand:next(3, 6)
 local parthenon_l = 9-parthenon_w
@@ -224,9 +229,21 @@ local harpy_throne_pos = vector.new(
     PARTHENON_FLOOR+1,
     parthenon_pos.y+rand:next(throne_zone.y*0.5, throne_zone.y)*(rand:next(0, 1)*2-1)
 )
+--[[repeat
+    harpy_throne_pos = vector.new(
+        parthenon_pos.x+rand:next(throne_zone.x*0.5, throne_zone.x)*(rand:next(0, 1)*2-1),
+        PARTHENON_FLOOR+1,
+        parthenon_pos.y+rand:next(throne_zone.y*0.5, throne_zone.y)*(rand:next(0, 1)*2-1)
+    )
+until vector.equals(harpy_throne_pos, clamp_chunk_pos(harpy_throne_pos, 16))]]
 local harpy_throne_rot = ({"90", "0", "270", "180"})[
     math.ceil(vector2.to_angle(parthenon_pos-vector2.new(harpy_throne_pos.x, harpy_throne_pos.z))*2/math.pi+2)
 ]
+
+-- The ruins next to the Spire where the speargun is found
+local speargun_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*60), 10)
+aer_ruins[vector.new(speargun_ruins.x, CLOUDLANDS_END, speargun_ruins.y)] = "speargun_ruins"
+islands[speargun_ruins] = {radius=10, unradius=0.1}
 
 -- Choosing types of cloud for each arm
 
@@ -269,7 +286,7 @@ end
 
 -- Why is this even a thing
 
-local silly_island_pos = new_island_pos(400, 500)
+local silly_island_pos = clamp_chunk_pos(new_island_pos(400, 500), 10)
 silly_island_pos = vector.new(silly_island_pos.x, rand:next(CLOUDLANDS_START+4, CLOUDLANDS_END-4), silly_island_pos.y)
 
 -- Getting density of islands

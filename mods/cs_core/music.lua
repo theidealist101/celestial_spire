@@ -35,7 +35,7 @@ core.register_globalstep(function()
     for _, player in ipairs(core.get_connected_players()) do
         local meta = player:get_meta()
         local pos = player:get_pos()
-        if not meta:get("intro_music") and (pos.y >= 24 or vector.distance(pos, celestial_spire.worldspawn) > 12)
+        if not meta:get("intro_music") and (pos.y >= 30 or vector.distance(pos, celestial_spire.worldspawn) > 12)
         and (core.registered_nodes[core.get_node(pos+down).name].walkable or core.registered_nodes[core.get_node(pos+2*down).name].walkable) then
             meta:set_string("intro_music", "done")
             core.sound_play("Look-out-upon-the-world", {to_player=player:get_player_name()})

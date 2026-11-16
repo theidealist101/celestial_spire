@@ -15,6 +15,27 @@ local ability_data = {}
 local physics_data = {}
 local abilities = {"airjump", "glide"}
 
+local ability_text = {
+    trident = [[You acquired the trident!
+Hit enemies with the trident to deal damage to them.
+
+You can also use the trident in midair to charge it, dashing downwards.
+Landing on enemies with a charged trident will deal damage to them,
+depending on how long you've been falling with it.
+Landing on the ground will deal damage to enemies around you in the same way.]],
+
+    airjump = [[Your wings gained new strength!
+You can now flap your wings and jump once in midair.]],
+
+    speargun = [[You acquired the speargun!
+Use the speargun to shoot a damaging spear in the direction you're facing.
+Once the spear hits something or goes a certain distance, it pulls you to it.
+The speargun only reloads when you land on the ground or hit something with a spear.]],
+
+    glide = [[Your wings gained new strength!
+You can now extend your wings to glide, falling slowly and moving more quickly.]]
+}
+
 local function refresh_abilities(player)
     if not player then return end
     ability_data[player] = {}
@@ -34,6 +55,26 @@ core.register_privilege("allabilities", {
 function celestial_spire.has_ability(player, ability)
     if not ability_data[player] then refresh_abilities(player) end
     return ability_data[player][ability]
+end
+
+local function ability_cutscene(player, ability)
+    --placeholder, will have a separate GUI
+    core.chat_send_player(player:get_player_name(), core.colorize("#00ffff", ability_text[ability]))
+end
+
+function celestial_spire.grant_ability(player, ability)
+    local inv = player:get_inventory()
+    if ability == "trident" and not inv:contains_item("main", "cs_abilities:trident")
+    and inv:room_for_item("main", "cs_abilities:trident") then
+        inv:add_item("main", "cs_abilities:trident")
+        ability_cutscene(player, "trident")
+    elseif ability == "speargun" and not inv:contains_item("main", "cs_abilities:speargun")
+    and inv:room_for_item("main", "cs_abilities:speargun") then
+        inv:add_item("main", "cs_abilities:speargun")
+        ability_cutscene(player, "speargun")
+    elseif ability == "airjump" or ability == "glide" then
+        ability_cutscene(player, ability)
+    end
 end
 
 core.register_node("cs_abilities:ability_vortex", { --placeholder
