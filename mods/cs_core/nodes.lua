@@ -141,7 +141,7 @@ core.register_decoration({
     deco_type = "simple",
     place_on = "cs_core:grass",
     sidelen = 8,
-    fill_ratio = 0.01,
+    fill_ratio = 0.005,
     y_min = 0,
     y_max = 32,
     decoration = "cs_core:crate",
@@ -473,11 +473,33 @@ register_chest("cs_core:nest_chest", {
 register_chest("cs_core:royal_chest", {
     description = "Royal Chest",
     tile = "royal_chest.png",
-    on_rightclick = function (_, _, player, itemstack)
-        if itemstack:get_name() == "cs_core:royal_seal" then
+    on_rightclick = function (_, node, player, itemstack)
+        if itemstack:get_name() == "cs_core:royal_seal" or node.name ~= "cs_core:royal_chest" then
             celestial_spire.grant_ability(player, "speargun")
             return true
         end
         core.chat_send_player(player:get_player_name(), core.colorize("#ffff00", "The chest is locked with a royal seal."))
     end
 })
+
+core.register_craftitem("cs_core:tofu", {
+    description = "Tofu",
+    inventory_image = "cs_core_tofu.png",
+    on_use = core.item_eat(4)
+})
+
+core.register_craftitem("cs_core:nothingburger", {
+    description = "Nothing Burger",
+    inventory_image = "cs_core_nothingburger.png",
+    on_use = core.item_eat(8)
+})
+
+core.register_craftitem("cs_core:apple", {
+    description = "Apple",
+    inventory_image = "cs_core_apple.png",
+    on_use = core.item_eat(-2)
+})
+
+celestial_spire.register_crate_drop("cs_core:tofu")
+celestial_spire.register_crate_drop("cs_core:nothingburger", 0.3)
+celestial_spire.register_crate_drop("cs_core:apple", 0.5)

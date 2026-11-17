@@ -45,7 +45,7 @@ function celestial_spire.register_monolith(mob, time)
         action = function (pos)
             local do_spawn = false
             local mob_count = 0
-            for object in core.objects_inside_radius(pos, 16) do
+            for object in core.objects_inside_radius(pos, 32) do
                 if object:is_player() then
                     do_spawn = true
                 elseif object:get_luaentity().name == mob and mobkit.is_alive(object) then
@@ -68,4 +68,3 @@ end
 
 celestial_spire.register_monolith("cs_mobs:goblin", 2)
 celestial_spire.register_monolith("cs_mobs:slime")
-celestial_spire.register_monolith("cs_mobs:harpy")

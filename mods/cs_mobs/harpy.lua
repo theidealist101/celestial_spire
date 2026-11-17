@@ -79,7 +79,7 @@ local function hq_attack(self, priority, target)
         time = time-self.dtime
         if time <= 0 then
             core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
-                core.serialize(10*vector.direction(self.object:get_pos(), target:get_pos()+vector.new(0, 1, 0)))
+                core.serialize(10*vector.direction(self.object:get_pos(), target:get_pos()+vector.new(0, 1.5, 0)))
             )
             hq_roam(self, priority+1, 5)
             return true
@@ -161,7 +161,7 @@ core.register_entity("cs_mobs:harpy", {
 })
 
 core.register_craftitem("cs_mobs:chicken", {
-    description = "Chicken (may contain harpy)",
+    description = "Chicken", --may contain harpy
     inventory_image = "cs_mobs_chicken.png",
     on_use = core.item_eat(12)
 })
@@ -200,7 +200,8 @@ core.register_entity("cs_mobs:harpy_orb", {
         glow = 14
     },
     time = 10,
-    on_activate = function (self, staticdata)
+    on_activate = function (self, staticdata, time)
+        if time >= 5 then self.object:remove(); return end
         if staticdata and staticdata ~= "" then
             local velocity = core.deserialize(staticdata)
             if not velocity then self.object:remove(); return end
@@ -213,12 +214,15 @@ core.register_entity("cs_mobs:harpy_orb", {
     on_step = function (self, delta)
         self.time = self.time-delta
         if self.time <= 0 then self.object:remove(); return end
-        for object in core.objects_inside_radius(self.object:get_pos(), 0.5) do if object:is_player() then
-            object:punch(self.object, nil, {damage_groups={fleshy=6}})
-            self.object:remove()
-            return
-        end end
         local pos = self.object:get_pos()
+        for object in core.objects_inside_radius(pos, 2) do
+            local opos = object:get_pos()
+            if object:is_player() and vector.in_area(pos, opos+vector.new(-0.5, -0.25, -0.5), opos+vector.new(0.5, 2, 0.5)) then
+                object:punch(self.object, nil, {damage_groups={fleshy=6}})
+                self.object:remove()
+                return
+            end
+        end
         if core.registered_nodes[core.get_node(pos).name].walkable then self.object:remove(); return end
         local offset = vector.new(0.125, 0.125, 0.125)
         core.add_particlespawner({
