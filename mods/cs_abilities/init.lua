@@ -124,6 +124,11 @@ core.register_on_joinplayer(function(player)
     player:set_armor_groups(armor)
 end)
 
+local old_knockback = core.calculate_knockback
+function core.calculate_knockback(...)
+    return old_knockback(...)*0.4
+end
+
 local function set_physics(player, overrides)
     if not physics_data[player] then physics_data[player] = {} end
     for k, v in pairs(overrides) do

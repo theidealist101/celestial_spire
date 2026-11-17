@@ -11,7 +11,10 @@ function celestial_spire.vitals(self, die_func)
         if self.on_death then self:on_death() end
         if self.drop then for _, i in ipairs(self.drop) do
             if type(i) == "table" and i[2] and math.random() >= i[2] then --pass
-            else core.add_item(self.object:get_pos(), type(i) == "table" and i[1] or i) end
+            else
+                local item = core.add_item(self.object:get_pos(), type(i) == "table" and i[1] or i)
+                if item then item:set_velocity(vector.random_direction()) end
+            end
         end end
         mobkit.clear_queue_high(self)
         if die_func then die_func(self) else mobkit.hq_die(self) end

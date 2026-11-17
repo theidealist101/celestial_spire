@@ -105,7 +105,7 @@ core.register_on_joinplayer(function(player)
 end)
 
 core.register_globalstep(function(delta)
-    for player, t in pairs(pound_data) do
+    for player, t in pairs(pound_data) do if player then
         local item_name = player:get_wielded_item():get_name()
         if item_name ~= "cs_abilities:trident_charged" and item_name ~= "cs_abilities:trident" then
             pound_data[player] = 0
@@ -136,7 +136,7 @@ core.register_globalstep(function(delta)
                 end
             end
         end
-    end
+    end end
 end)
 
 core.register_on_player_hpchange(function(player, hp_change, reason)

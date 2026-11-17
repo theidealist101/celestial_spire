@@ -32,7 +32,7 @@ core.register_node("cs_core:bifrost_orb", {
     on_secondary_use = orb_use
 })
 
-celestial_spire.register_crate_drop("cs_core:bifrost_orb", 0.2)
+celestial_spire.register_crate_drop("cs_core:bifrost_orb", 0.5)
 
 core.register_node("cs_core:bifrost", {
     description = "Bifrost",

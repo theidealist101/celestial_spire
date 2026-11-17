@@ -16,7 +16,7 @@ end
 
 local function update_target(self)
     if mobkit.is_alive(self.target) and vector.distance(self.target:get_pos(), self.object:get_pos()) <= 128
-    and not (mobkit.get_queue_priority(self) < 10 and mobkit.timer(self, 5)) then return end
+    and not (mobkit.get_queue_priority(self) < 10 and mobkit.timer(self, 1)) then return end
     self.target = nil
     local dist
     for _, player in ipairs(core.get_connected_players()) do
@@ -548,7 +548,8 @@ core.register_entity("cs_mobs:harpyqueen", {
     end,
     on_punch = function (self, _, _, toolcaps, dir)
         if not mobkit.is_alive(self) then return end
-        mobkit.hurt(self, toolcaps.damage_groups.fleshy or 1)
+        mobkit.hurt(self, math.ceil((toolcaps.damage_groups.fleshy or 1)/1.4^(#core.get_connected_players()-1)))
+        core.chat_send_all(math.ceil((toolcaps.damage_groups.fleshy or 1)/1.4^(#core.get_connected_players()-1)))
         self.object:add_velocity(dir*3)
     end,
     deflect = function (self, dagger)

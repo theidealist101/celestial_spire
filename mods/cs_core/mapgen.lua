@@ -7,7 +7,7 @@ local CLOUDLANDS_END = 16
 local CLOUDLANDS_SCALE = 0.005
 local CLOUDLANDS_NOISE_SCALE = 10
 local CLOUDLANDS_NOISE_OFFSET = -1.5
-local ISLANDS = 12
+local ISLANDS = 30
 local ISLANDS_NOISE_SCALE = 6
 local ISLANDS_NOISE_OFFSET = 0
 local PARTHENON_PILLAR_HEIGHT = 30
@@ -274,7 +274,7 @@ end
 for _ = 1, ISLANDS do
     local pos = new_island_pos(80, 500)
     if pos then
-        local radius = rand:next(10, 15)
+        local radius = rand:next(5, 15)
         local defs = {
             radius = radius,
             unradius = 1/radius,

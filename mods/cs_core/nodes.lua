@@ -497,9 +497,11 @@ core.register_craftitem("cs_core:nothingburger", {
 core.register_craftitem("cs_core:apple", {
     description = "Apple\n"..core.colorize("#cccccc", "Heals ?? HP"),
     inventory_image = "cs_core_apple.png",
-    on_use = core.item_eat(-2)
+    on_use = function (itemstack, user, pointed)
+        core.do_item_eat(math.random(-1, 2)*2, nil, itemstack, user, pointed)
+    end
 })
 
-celestial_spire.register_crate_drop("cs_core:tofu")
-celestial_spire.register_crate_drop("cs_core:nothingburger", 0.3)
-celestial_spire.register_crate_drop("cs_core:apple", 0.5)
+celestial_spire.register_crate_drop("cs_core:tofu", 2)
+celestial_spire.register_crate_drop("cs_core:nothingburger", 0.5)
+celestial_spire.register_crate_drop("cs_core:apple", 0.3)

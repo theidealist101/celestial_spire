@@ -5,6 +5,7 @@ local boss_music = {
 local down = vector.new(0, -1, 0)
 local music_data = {}
 local music_handles = {}
+local title_data = {}
 
 local function set_music(player, music)
     if music_data[player] and music and music_data[player][1] == music[1] then return end
@@ -24,7 +25,19 @@ local function silence(player)
     end
 end
 
-core.register_globalstep(function()
+local function set_title(player, title)
+    title_data[player] = {player:hud_add({
+        type = "text",
+        position = {x=0.5, y=0.3},
+        z_index = 200,
+        text = title,
+        number = 0x01ffffff,
+        size = {x=6, y=6},
+        style = 1
+    }), 0}
+end
+
+core.register_globalstep(function(delta)
     local bosses = {}
     for _, object in pairs(core.object_refs) do
         local entity = object:get_luaentity()
@@ -39,13 +52,26 @@ core.register_globalstep(function()
         and (core.registered_nodes[core.get_node(pos+down).name].walkable or core.registered_nodes[core.get_node(pos+2*down).name].walkable) then
             meta:set_string("intro_music", "done")
             core.sound_play("Look-out-upon-the-world", {to_player=player:get_player_name()})
+            set_title(player, "Cloudlands")
         end
         for _, boss in ipairs(bosses) do
             if vector.distance(boss[1], pos) <= 128 then
                 if boss[3] then set_music(player, boss[2]) else set_music(player) end
-                return
+                goto continue
             end
         end
         set_music(player)
+        ::continue::
+        local title = title_data[player]
+        if title then
+            title[2] = title[2]+delta
+            local alpha = math.min(2-0.5*math.abs(title[2]-4), 1)
+            if alpha <= 0 then
+                player:hud_remove(title[1])
+                title_data[player] = nil
+            else
+                player:hud_change(title[1], "number", 0xffffff+0x1000000*math.ceil(alpha*0xff))
+            end
+        end
     end
 end)
