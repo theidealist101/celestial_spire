@@ -46,7 +46,7 @@ local function spear_particles(gunspear, conveyor, delta)
 end
 
 core.register_node("cs_abilities:speargun", {
-    description = "Speargun",
+    description = "Speargun\n"..core.colorize("#cccccc", "Shoots a harpoon dealing 7 damage"),
     drawtype = "mesh",
     mesh = "speargun.obj",
     tiles = {"speargun.png"},
@@ -63,7 +63,7 @@ core.register_node("cs_abilities:speargun", {
 })
 
 core.register_node("cs_abilities:speargun_empty", {
-    description = "Speargun",
+    description = "Speargun\n"..core.colorize("#cccccc", "Shoots a harpoon dealing 7 damage"),
     drawtype = "mesh",
     mesh = "speargun.obj",
     tiles = {"speargun_empty.png"},

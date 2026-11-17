@@ -20,7 +20,7 @@ local function orb_use(itemstack, player)
 end
 
 core.register_node("cs_core:bifrost_orb", {
-    description = "Bifrost Orb",
+    description = "Bifrost Orb\n"..core.colorize("#cccccc", "Casts a bridge"),
     drawtype = "nodebox",
     node_box = {type="fixed", fixed={-0.375, -0.375, -0.375, 0.375, 0.375, 0.375}},
     tiles = {"cs_core_bifrost_cube.png"},

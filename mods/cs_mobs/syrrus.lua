@@ -165,7 +165,7 @@ local function throw_dagger(itemstack, player, check)
 end
 
 core.register_node("cs_mobs:dagger", {
-    description = "Throwing Dagger",
+    description = "Throwing Dagger\n"..core.colorize("#cccccc", "Deals 4 damage"),
     drawtype = "mesh",
     mesh = "dagger.obj",
     tiles = {"sirrus.png"},

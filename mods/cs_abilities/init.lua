@@ -28,9 +28,9 @@ Landing on the ground will deal damage to enemies around you in the same way.]],
 You can now flap your wings and jump once in midair.]],
 
     speargun = [[You acquired the speargun!
-Use the speargun to shoot a damaging spear in the direction you're facing.
-Once the spear hits something or goes a certain distance, it pulls you to it.
-The speargun only reloads when you land on the ground or hit something with a spear.]],
+Use the speargun to shoot a damaging harpoon in the direction you're facing.
+Once the harpoon hits something or goes a certain distance, it pulls you to it.
+The speargun only reloads when you land on the ground or hit something with a harpoon.]],
 
     glide = [[Your wings gained new strength!
 You can now extend your wings to glide, falling slowly and moving more quickly.]]
@@ -73,14 +73,39 @@ function celestial_spire.grant_ability(player, ability)
         inv:add_item("main", "cs_abilities:speargun")
         ability_cutscene(player, "speargun")
     elseif ability == "airjump" or ability == "glide" then
+        player:get_meta():set_string(ability, "yes")
+        refresh_abilities(player)
         ability_cutscene(player, ability)
     end
 end
 
-core.register_node("cs_abilities:ability_vortex", { --placeholder
+core.register_node("cs_abilities:ability_vortex", {
     description = "Ability Vortex",
+    drawtype = "mesh",
+    mesh = "ability_vortex.obj",
+    tiles = {{name="ability_vortex_animated.png", animation={type="sheet_2d", frames_w=2, frames_h=2, frame_length=0.1}}},
+    use_texture_alpha = "blend",
+    visual_scale = 2,
+    wield_scale = {x=2, y=2, z=2},
+    paramtype = "light",
+    sunlight_propagates = true,
+    light_source = 14,
+    walkable = false,
+    pointable = false,
+    infotext = "Enter to absorb power",
     groups = {oddly_breakable_by_hand=1}
 })
+
+core.register_globalstep(function(delta)
+    for _, player in ipairs(core.get_connected_players()) do
+        local pos = player:get_pos()
+        local pos2 = pos+vector.new(0, 1, 0)
+        if (core.get_node(pos).name == "cs_abilities:ability_vortex" or core.get_node(pos2).name == "cs_abilities:ability_vortex")
+        and not celestial_spire.has_ability(player, "airjump") then
+            celestial_spire.grant_ability(player, "airjump")
+        end
+    end
+end)
 
 local modpath = core.get_modpath(core.get_current_modname()).."/"
 local restock_speargun = dofile(modpath.."speargun.lua")

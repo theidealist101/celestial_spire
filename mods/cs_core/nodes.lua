@@ -15,7 +15,7 @@ core.register_node("cs_core:void", {
     walkable = false,
     pointable = false,
     drawtype = "airlike",
-    damage_per_second = 6,
+    damage_per_second = 10000,
     paramtype = "light",
     sunlight_propagates = true,
     groups = {not_in_creative_inventory=1}
@@ -84,7 +84,7 @@ core.register_decoration({
 })
 
 core.register_node("cs_core:slime", {
-    description = "Slime",
+    description = "Slime\n"..core.colorize("#cccccc", "Can be placed and broken"),
     drawtype = "glasslike",
     tiles = {"cs_core_slime_frame.png^cs_core_slime.png"},
     use_texture_alpha = "blend",
@@ -134,7 +134,7 @@ core.register_node("cs_core:crate", {
     end
 })
 
-celestial_spire.register_crate_drop("cs_core:slime 4")
+celestial_spire.register_crate_drop("cs_core:slime 2", 0.5)
 celestial_spire.register_crate_drop("cs_core:heart 4")
 
 core.register_decoration({
@@ -414,7 +414,7 @@ core.register_node("cs_core:silly_water_flowing", {
 -- gag over
 
 core.register_craftitem("cs_core:royal_seal", {
-    description = "Royal Seal",
+    description = "Royal Seal\n"..core.colorize("#cccccc", "Unlocks certain chests"),
     inventory_image = "cs_core_royal_seal.png"
 })
 
@@ -483,19 +483,19 @@ register_chest("cs_core:royal_chest", {
 })
 
 core.register_craftitem("cs_core:tofu", {
-    description = "Tofu",
+    description = "Tofu\n"..core.colorize("#cccccc", "Heals 4 HP"),
     inventory_image = "cs_core_tofu.png",
     on_use = core.item_eat(4)
 })
 
 core.register_craftitem("cs_core:nothingburger", {
-    description = "Nothing Burger",
+    description = "Nothing Burger\n"..core.colorize("#cccccc", "Heals 8 HP"),
     inventory_image = "cs_core_nothingburger.png",
     on_use = core.item_eat(8)
 })
 
 core.register_craftitem("cs_core:apple", {
-    description = "Apple",
+    description = "Apple\n"..core.colorize("#cccccc", "Heals ?? HP"),
     inventory_image = "cs_core_apple.png",
     on_use = core.item_eat(-2)
 })

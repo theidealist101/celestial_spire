@@ -24,7 +24,7 @@ local function lq_smartjump(self, tpos, height, idle, anim)
                 mobkit.lq_idle(self, idle, "jump_end") -- follow through
 				return true
 			end
-		else
+		elseif target_vel then
             local dir = vector.copy(target_vel)
             local vel = self.object:get_velocity()
             dir.y = vel.y
@@ -123,7 +123,7 @@ core.register_entity("cs_mobs:slime", {
     attack = {range=2, damage_groups={fleshy=8}},
     armor_groups = {fleshy=100},
     animations = {stand={}, jump={loop=false}, jump_end={loop=false}},
-    drop = {"cs_core:heart 3", "cs_core:slime 8"}
+    drop = {"cs_core:heart 3", "cs_core:slime"}
 })
 
 celestial_spire.register_spawn({

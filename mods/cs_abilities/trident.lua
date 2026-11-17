@@ -71,7 +71,7 @@ local function is_pounding(player)
 end
 
 core.register_node("cs_abilities:trident", {
-    description = "Trident",
+    description = "Trident\n"..core.colorize("#cccccc", "Deals 7 damage, or more when charged"),
     drawtype = "mesh",
     mesh = "trident.obj",
     tiles = {"trident.png"},
@@ -79,14 +79,14 @@ core.register_node("cs_abilities:trident", {
     wield_scale = {x=2, y=2, z=2},
     node_placement_prediction = "",
     stack_max = 1,
-    tool_capabilities = {full_punch_interval=1, damage_groups={fleshy=6}},
+    tool_capabilities = {full_punch_interval=1, damage_groups={fleshy=7}},
     on_place = start_pound,
     on_secondary_use = start_pound,
     on_drop = function () end
 })
 
 core.register_node("cs_abilities:trident_charged", {
-    description = "Trident",
+    description = "Trident\n"..core.colorize("#cccccc", "Deals 7 damage, or more when charged"),
     drawtype = "mesh",
     mesh = "trident.obj",
     tiles = {"trident_charged.png"},

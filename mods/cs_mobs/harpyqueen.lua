@@ -71,7 +71,7 @@ local function lq_hover(self, anim, noturn)
         self.gravity = 0
         self.wings:stop_animation()
         self.wings:play_animation("glide", {speed=1, loop=true, blend=0.2})
-        if not noturn then
+        if not noturn and mobkit.is_alive(self.target) then
 		    return mobkit.turn2yaw(self, core.dir_to_yaw(self.target:get_pos()-self.object:get_pos()))
         end
     end
@@ -508,7 +508,7 @@ core.register_entity("cs_mobs:harpyqueen", {
             math.random(10, 15), 10, math.random(10, 12)
         })
         local pound_time = mobkit.recall(self, "pound_time") or 20
-        if not self.target then self.object:remove(); return end
+        if not mobkit.is_alive(self.target) then self.object:remove(); return end
         self.airjump_timer = self.airjump_timer-self.dtime
         local phase = mobkit.recall(self, "phase") or 1
         local step_rate = phase == 1 and 1 or phase == 2 and 0.8 or 0.5
