@@ -96,7 +96,7 @@ core.register_node("cs_abilities:ability_vortex", {
     groups = {oddly_breakable_by_hand=1}
 })
 
-core.register_globalstep(function(delta)
+core.register_globalstep(function()
     for _, player in ipairs(core.get_connected_players()) do
         local pos = player:get_pos()
         local pos2 = pos+vector.new(0, 1, 0)
@@ -122,6 +122,12 @@ core.register_on_joinplayer(function(player)
     local armor = player:get_armor_groups()
     armor.fall_damage_add_percent = -100
     player:set_armor_groups(armor)
+    player:set_properties({
+        visual = "mesh",
+        visual_size = vector.new(20, 20, 20),
+        mesh = "player.gltf",
+        textures = {"player.png"}
+    })
 end)
 
 local old_knockback = core.calculate_knockback
@@ -152,6 +158,16 @@ function celestial_spire.ground(player)
     restock_speargun(player)
 end
 
+local anim_data = {}
+
+local function play_animation(player, anim)
+    if anim_data[player] ~= anim then
+        player:stop_animation(anim_data[player])
+        player:play_animation(anim, {loop=true, blend=0.2})
+        anim_data[player] = anim
+    end
+end
+
 core.register_globalstep(function(delta)
     for _, player in ipairs(core.get_connected_players()) do
         -- initialise jump data if not already present
@@ -169,7 +185,8 @@ core.register_globalstep(function(delta)
         local jumping = jump.jumping
         local gliding = jump.gliding
         local buffer = jump.buffer
-        local keypress = player:get_player_control().jump
+        local controls = player:get_player_control()
+        local keypress = controls.jump
         if keypress then buffer = BUFFER_TIME
         elseif jumping > 0 then jumping = 0; buffer = 0
         else buffer = buffer-delta end
@@ -183,7 +200,8 @@ core.register_globalstep(function(delta)
         if player:get_attach() then jump.attached = 0 else jump.attached = jump.attached+delta end
 
         -- if not falling, we must be on the ground
-        local yvel = player:get_velocity().y
+        local vel = player:get_velocity()
+        local yvel = vel.y
         if jump.yvel <= 0 and yvel == 0 and jump.attached > ATTACH_COOLDOWN then
             restock_speargun(player)
             jump.grounded = BUFFER_TIME
@@ -233,6 +251,28 @@ core.register_globalstep(function(delta)
             gravity=gravity,
             speed=gliding >= 10 and GLIDE_SPEED or BASE_SPEED
         })
+
+        --play animations
+        if player:get_hp() <= 0 then
+            play_animation(player, "death")
+        else
+            if jump.grounded < BUFFER_TIME then
+                play_animation(player, "air")
+            elseif vel.x == 0 and vel.z == 0 then
+                play_animation(player, "stand")
+            else
+                play_animation(player, "walk")
+            end
+            if controls.LMB or controls.RMB then
+                if not jump.swinging then
+                    jump.swinging = true
+                    player:play_animation("swing")
+                end
+            elseif jump.swinging then
+                jump.swinging = false
+                player:stop_animation("swing")
+            end
+        end
 
         jump.jumping = jumping
         jump.gliding = gliding

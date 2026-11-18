@@ -33,7 +33,7 @@ for i = 1, 3 do
     core.register_node("cs_core:cloud"..j, {
         description = "Cloud",
         --drawtype = "glasslike",
-        tiles = {"cs_core_cloud"..j..".png^[brighten^[opacity:200"},
+        tiles = {"cs_core_cloud"..j..".png^[opacity:200"},
         --use_texture_alpha = "blend",
         sounds = sounds.node_sound_dirt_defaults(),
         groups = {crumbly=1, cloud=1}
@@ -498,7 +498,7 @@ core.register_craftitem("cs_core:apple", {
     description = "Apple\n"..core.colorize("#cccccc", "Heals ?? HP"),
     inventory_image = "cs_core_apple.png",
     on_use = function (itemstack, user, pointed)
-        core.do_item_eat(math.random(-1, 2)*2, nil, itemstack, user, pointed)
+        core.do_item_eat(math.random(-4, 6)*2, nil, itemstack, user, pointed)
     end
 })
 

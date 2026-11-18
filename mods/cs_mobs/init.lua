@@ -115,7 +115,7 @@ core.register_globalstep(function(delta)
             last_punch[player] = -1000
         else iframes[player] = (iframes[player] or 0)-delta end
     end
-    local spawnpos = mobkit.get_spawn_pos_abr(delta, 0.1, math.random(64, 128), 1, 0.1)
+    local spawnpos = mobkit.get_spawn_pos_abr(delta, 0.2, math.random(64, 128), 1, 0.2)
     if spawnpos then
         local valid = {}
         local total_weight = 0

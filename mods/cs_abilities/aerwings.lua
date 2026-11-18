@@ -3,7 +3,7 @@ core.register_entity("cs_abilities:aerwings", {
         physical = false,
         pointable = false,
         visual = "mesh",
-        visual_size = {x=20, y=20, z=20},
+        --visual_size = {x=20, y=20, z=20},
         mesh = "aerwings.gltf",
         textures = {"aerwings.png"},
         use_texture_alpha = true
@@ -19,7 +19,7 @@ core.register_entity("cs_abilities:aerwings", {
 
 core.register_on_joinplayer(function(player)
     local wings = core.add_entity(player:get_pos(), "cs_abilities:aerwings")
-    wings:set_attach(player, "", {x=0, y=12, z=-2}, {x=0, y=0, z=0}, true)
+    wings:set_attach(player, "body", {x=0, y=0.24, z=0}, {x=0, y=0, z=0})
 end)
 
 local anim_data = {}

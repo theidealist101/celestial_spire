@@ -41,10 +41,14 @@ core.register_alias("mapgen_water_source", "cs_core:cloud")
 core.register_on_joinplayer(function(player)
     player:set_clouds({height=-64})
     core.set_timeofday(0.3)
+    player:set_sky({
+        body_orbit_tilt = 15
+    })
     player:set_lighting({
         saturation = 1.2,
-        volumetric_light = {strength=0.1},
-        bloom = {intensity=0.05}
+        shadows = {intensity=0.1},
+        volumetric_light = {strength=0.05},
+        bloom = {intensity=0.1, strength_factor=1.5}
     })
     --core.chat_send_all(dump(celestial_spire.worldspawn))
 end)

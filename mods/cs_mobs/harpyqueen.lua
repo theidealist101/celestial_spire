@@ -549,7 +549,7 @@ core.register_entity("cs_mobs:harpyqueen", {
     on_punch = function (self, _, _, toolcaps, dir)
         if not mobkit.is_alive(self) then return end
         mobkit.hurt(self, math.ceil((toolcaps.damage_groups.fleshy or 1)/1.4^(#core.get_connected_players()-1)))
-        core.chat_send_all(math.ceil((toolcaps.damage_groups.fleshy or 1)/1.4^(#core.get_connected_players()-1)))
+        --core.chat_send_all(math.ceil((toolcaps.damage_groups.fleshy or 1)/1.4^(#core.get_connected_players()-1)))
         self.object:add_velocity(dir*3)
     end,
     deflect = function (self, dagger)
