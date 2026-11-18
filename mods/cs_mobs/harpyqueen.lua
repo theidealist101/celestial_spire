@@ -480,6 +480,11 @@ local function hq_die(self)
 	mobkit.queue_high(self, func, 100)
 end
 
+local queen_drops = {"cs_core:royal_seal"}
+for _ = 1, 10 do
+    table.insert(queen_drops, "cs_core:heart 4")
+end
+
 core.register_entity("cs_mobs:harpyqueen", {
     initial_properties = {
         physical = true,
@@ -573,7 +578,7 @@ core.register_entity("cs_mobs:harpyqueen", {
     end,
     armor_groups = {fleshy=100},
     animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}, scream={}, dab={}},
-    drop = {"cs_core:royal_seal"}
+    drop = queen_drops
 })
 
 core.register_node("cs_mobs:harpy_throne", { --placeholder
@@ -639,14 +644,51 @@ core.register_entity("cs_mobs:thorn", {
         return tostring(self.time)
     end,
     on_step = function (self, delta)
-        self.time = self.time-delta
-        if self.time <= 0 then self.object:remove(); return end
         local pos = self.object:get_pos()
+        self.time = self.time-delta
+        if self.time <= 0 then
+            local offset = vector.new(0.5, 0, 0.5)
+            core.add_particlespawner({
+                pos = {min=pos-offset, max=pos+offset},
+                vel = {min=vector.new(0, 1, 0), max=vector.new(0, 5, 0)},
+                acc = vector.new(0, -10, 0),
+                exptime = {min=0.5, max=1},
+                amount = 50,
+                time = 0.01,
+                node = {name="cs_mobs:thorn_particle_dummy_node"},
+                size = 0,
+                collisiondetection = true,
+                collision_removal = true
+            })
+            self.object:remove()
+            return
+        end
         for object in core.objects_inside_radius(pos, 1) do
             if object:is_player() and mobkit.is_pos_in_box(object:get_pos(), self.object:get_pos(), {-0.75, -0.25, -0.75, 0.75, 0.75, 0.75}) then
                 object:punch(self.object, nil, {damage_groups={fleshy=6}})
             end
         end
+    end,
+    on_punch = function (self)
+        local pos = self.object:get_pos()
+        local offset = vector.new(0.5, 0, 0.5)
+        core.add_particlespawner({
+            pos = {min=pos-offset, max=pos+offset},
+            vel = {min=vector.new(0, 1, 0), max=vector.new(0, 5, 0)},
+            acc = vector.new(0, -10, 0),
+            exptime = {min=0.5, max=1},
+            amount = 50,
+            time = 0.01,
+            node = {name="cs_mobs:thorn_particle_dummy_node"},
+            size = 0,
+            collisiondetection = true,
+            collision_removal = true
+        })
+        core.sound_play("default_break_glass", {pos=pos}, true)
+        if math.random() < 0.3 then
+            core.add_item(pos, "cs_core:heart")
+        end
+        self.object:remove()
     end
 })
 

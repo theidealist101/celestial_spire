@@ -32,7 +32,7 @@ end
 local pound_immune = {"__builtin:item", "cs_abilities:aerwings"}
 
 local function end_pound(player, skip_slam)
-    if not pound_data[player] or pound_data[player] <= 0 then return end
+    if not pound_data[player] or pound_data[player] <= 0 then restock_tridents(player); return end
     if not skip_slam then
         local pos = player:get_pos()
         local radius = pound_data[player]*0.5
