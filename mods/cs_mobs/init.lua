@@ -37,8 +37,25 @@ local old_hurt = mobkit.hurt
 function mobkit.hurt(self, damage)
     if not self then return end
 	mobkit.make_sound(self, "hurt")
+    self.hurtframes = 0.2
+    if not self.textures then self.textures = self.object:get_properties().textures end
+    local hurttex = table.copy(self.textures)
+    for i, t in ipairs(hurttex) do hurttex[i] = t.."^[brighten" end
+    self.object:set_properties({textures=hurttex})
     return old_hurt(self, damage)
 end
+
+core.register_globalstep(function(delta)
+    for _, object in pairs(core.object_refs) do
+        local entity = object:get_luaentity()
+        if entity and entity.hurtframes and entity.hurtframes > 0 then
+            entity.hurtframes = entity.hurtframes-delta
+            if entity.hurtframes <= 0 then
+                object:set_properties({textures=entity.textures})
+            end
+        end
+    end
+end)
 
 --[[
 local animations = {
