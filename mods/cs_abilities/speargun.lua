@@ -1,5 +1,5 @@
 local SPEAR_RANGE = 20
-local SPEAR_SPEED = 5
+local SPEAR_SPEED = 100
 local CONVEYOR_SPEED = 50
 
 local function speargun_use(itemstack, user, pointed)
@@ -89,15 +89,38 @@ core.register_entity("cs_abilities:gunspear", {
         use_texture_alpha = true,
         static_save = false
     },
+    update_velocity = function (self, override)
+        if not override and (not mobkit.is_alive(self.targetobj) or vector.length(self.targetobj:get_velocity()) > 10) then
+            self.targetobj = nil
+            return
+        end
+        self.target = self.targetobj and self.targetobj:get_pos() or self.target
+        self.velocity = vector.normalize(self.target-self.object:get_pos())*SPEAR_SPEED
+        self.object:set_rotation(vector.dir_to_rotation(-self.velocity))
+    end,
     on_activate = function (self, staticdata)
         self.object:set_armor_groups({immortal=1})
         self.origin = self.object:get_pos()
         self.target = core.deserialize(staticdata)
-        self.velocity = (self.target-self.origin)*SPEAR_SPEED
-        self.object:set_rotation(vector.dir_to_rotation(-self.velocity))
+        local dir = vector.normalize(self.target-self.origin)
+        local dist
+        for object in core.objects_inside_radius(self.origin, SPEAR_RANGE+4) do --largely copied from cs_mobs:dagger
+            local entity = object:get_luaentity()
+            if mobkit.is_alive(object) and object:get_properties().pointable and (not entity
+            or entity.name ~= "__builtin:item" and entity.name ~= "cs_abilities:aerwings"
+            and entity.name ~= "cs_abilities:gunspear" and entity.name ~= "cs_abilities:spear_conveyor") then
+                local opos = object:get_pos()
+                local odist = vector.distance(self.origin, opos)
+                local odiff = vector.dot(dir, vector.direction(self.origin, opos))
+                if odiff > 0.98 and (not dist or odist < dist) then self.targetobj = object; dist = odist end
+            end
+        end
+        core.chat_send_all(dump(self.targetobj))
+        self:update_velocity(true)
     end,
     on_step = function (self, delta)
         if not self.velocity then return end
+        self:update_velocity()
         local pos = self.object:get_pos()+self.velocity*delta
         for pointed in core.raycast(self.object:get_pos(), pos) do
             if pointed and pointed.intersection_point and pointed.ref ~= self.object then
@@ -140,7 +163,7 @@ core.register_entity("cs_abilities:spear_conveyor", {
         for _, object in ipairs(self.object:get_children()) do
             object:set_detach()
             object:set_pos(self.object:get_pos())
-            object:add_velocity(self.object:get_velocity())
+            object:add_velocity(self.object:get_velocity()*0.8)
             if self.gunspear:get_luaentity().grounded then celestial_spire.ground(object) end
         end
         self.gunspear:remove()

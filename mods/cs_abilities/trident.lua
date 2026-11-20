@@ -31,7 +31,7 @@ end
 
 local pound_immune = {"__builtin:item", "cs_abilities:aerwings"}
 
-local function end_pound(player, skip_slam)
+local function end_pound(player, skip_slam, skip_ground)
     if not pound_data[player] or pound_data[player] <= 0 then restock_tridents(player); return end
     if not skip_slam then
         local pos = player:get_pos()
@@ -58,9 +58,11 @@ local function end_pound(player, skip_slam)
             collision_removal = true
         })
     end
-    celestial_spire.ground(player)
+    if not skip_ground then
+        celestial_spire.ground(player)
+        player:add_velocity(vector.new(0, JUMP_SPEED-player:get_velocity().y, 0))
+    end
     restock_tridents(player)
-    player:add_velocity(vector.new(0, JUMP_SPEED-player:get_velocity().y, 0))
     pound_data[player] = -10
     enemy_data[player] = {}
     return true
@@ -107,7 +109,7 @@ end)
 core.register_globalstep(function(delta)
     for player, t in pairs(pound_data) do if player then
         local item_name = player:get_wielded_item():get_name()
-        if item_name ~= "cs_abilities:trident_charged" and item_name ~= "cs_abilities:trident" then
+        if player:get_attach() or item_name ~= "cs_abilities:trident_charged" and item_name ~= "cs_abilities:trident" then
             pound_data[player] = 0
             t = 0
             restock_tridents(player)

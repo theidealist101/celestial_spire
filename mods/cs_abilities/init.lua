@@ -9,6 +9,7 @@ local JUMP_GRAVITY = 1
 local BASE_FALL = -30
 local GLIDE_FALL = -3
 local ATTACH_COOLDOWN = 0.5
+local ATTACH_RELOAD = 1.5
 
 local jump_data = {}
 local ability_data = {}
@@ -30,7 +31,8 @@ You can now flap your wings and jump once in midair.]],
     speargun = [[You acquired the speargun!
 Use the speargun to shoot a damaging harpoon in the direction you're facing.
 Once the harpoon hits something or goes a certain distance, it pulls you to it.
-The speargun only reloads when you land on the ground or hit something with a harpoon.]],
+The speargun reloads immediately when you land on the ground or hit something with a harpoon,
+but when you harpoon in midair, it takes a few seconds to reload.]],
 
     glide = [[Your wings gained new strength!
 You can now extend your wings to glide, falling slowly and moving more quickly.]]
@@ -212,10 +214,11 @@ core.register_globalstep(function(delta)
         else
             jump.grounded = jump.grounded-delta
             set_animation(player, "air")
+            if jump.attached > ATTACH_RELOAD then restock_speargun(player) end
         end
         jump.yvel = yvel
 
-        if buffer > 0 and jumping <= 0 and not jump.expired and not is_pounding(player) then
+        if buffer > 0 and jumping <= 0 and not jump.expired then
             -- if on the ground, just do a normal jump
             if jump.grounded > 0 then
                 jump.grounded = 0
@@ -228,6 +231,7 @@ core.register_globalstep(function(delta)
                 player:add_velocity(vector.new(0, JUMP_SPEED-yvel, 0))
                 jumping = JUMP_TIME
                 set_animation(player, "airjump")
+                if is_pounding(player) then end_pound(player, true, true) end
 
             -- otherwise, start gliding
             elseif gliding >= GLIDE_COOLDOWN and celestial_spire.has_ability(player, "glide") then
@@ -235,6 +239,7 @@ core.register_globalstep(function(delta)
                 if jump.gliding < 10 and yvel < GLIDE_FALL-1 then
                     player:add_velocity(vector.new(0, GLIDE_FALL-1-yvel, 0))
                 end
+                if is_pounding(player) then end_pound(player, true, true) end
             end
         end
 
