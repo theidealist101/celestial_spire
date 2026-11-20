@@ -102,6 +102,7 @@ end)
 
 local modpath = core.get_modpath(core.get_current_modname()).."/"
 dofile(modpath.."sounds.lua")
+dofile(modpath.."craftinator.lua")
 dofile(modpath.."nodes.lua")
 dofile(modpath.."campfire.lua")
 dofile(modpath.."bifrost.lua")

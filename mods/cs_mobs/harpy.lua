@@ -168,6 +168,14 @@ core.register_craftitem("cs_mobs:chicken", {
 
 --celestial_spire.register_crate_drop("cs_mobs:chicken", 0.3)
 
+core.register_craftitem("cs_mobs:somethingburger", {
+    description = "Something Burger\n"..core.colorize("#cccccc", "Heals 24 HP"),
+    inventory_image = "cs_mobs_somethingburger.png",
+    on_use = core.item_eat(24)
+})
+
+celestial_spire.register_craftinate("cs_mobs:somethingburger", "cs_mobs:chicken", "cs_core:nothingburger")
+
 celestial_spire.register_spawn({
     entity = "cs_mobs:harpy",
     spawn_on = {"cs_core:cloud", "cs_core:cloud2"},
