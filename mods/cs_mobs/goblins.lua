@@ -67,7 +67,7 @@ core.register_entity("cs_mobs:thornback", {
     },
     timeout = 300,
     buoyancy = 1.5,
-    max_hp = 20,
+    max_hp = 30,
     max_speed = 8,
     jump_height = 3,
     view_range = 16,
@@ -94,4 +94,33 @@ celestial_spire.register_spawn({
     entity = "cs_mobs:thornback",
     spawn_on = {"cs_core:cloud2", "cs_core:cloud3"},
     max_dist = 150
+})
+
+core.register_entity("cs_mobs:hewling", {
+    initial_properties = {
+        physical = true,
+        collide_with_objects = false,
+        visual = "mesh",
+        visual_size = {x=20, y=20, z=20},
+        mesh = "hewling.gltf",
+        textures = {"hewling.png"},
+        collisionbox = {-0.375, 0, -0.375, 0.375, 1.125, 0.375},
+        selectionbox = {-0.375, 0, -0.375, 0.375, 1.125, 0.375}
+    },
+    timeout = 300,
+    buoyancy = 0.5,
+    max_hp = 20,
+    max_speed = 10,
+    jump_height = 2,
+    view_range = 32,
+    on_activate = mobkit.actfunc,
+    on_step = mobkit.stepfunc,
+    get_staticdata = mobkit.statfunc,
+    logic = goblin_logic,
+    on_punch = goblin_punch,
+    attack = {range=1.5, damage_groups={fleshy=6}},
+    armor_groups = {fleshy=100},
+    animations = {stand={}, walk={}, fast={}, attack={loop=false}},
+    drop = {"cs_core:heart 2"},
+    pound_immune = true
 })
