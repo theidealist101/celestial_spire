@@ -112,10 +112,10 @@ core.register_entity("cs_abilities:gunspear", {
                 local opos = object:get_pos()
                 local odist = vector.distance(self.origin, opos)
                 local odiff = vector.dot(dir, vector.direction(self.origin, opos))
-                if odiff > 0.98 and (not dist or odist < dist) then self.targetobj = object; dist = odist end
+                if odiff > 0.96 and (not dist or odist < dist) then self.targetobj = object; dist = odist end
             end
         end
-        core.chat_send_all(dump(self.targetobj))
+        --core.chat_send_all(dump(self.targetobj))
         self:update_velocity(true)
     end,
     on_step = function (self, delta)
@@ -153,17 +153,20 @@ core.register_entity("cs_abilities:spear_conveyor", {
     trigger = function (self)
         self.object:set_velocity(CONVEYOR_SPEED*vector.normalize(self.gunspear:get_pos()-self.object:get_pos()))
     end,
-    on_step = function (self)
+    on_step = function (self, delta)
         local vel = self.object:get_velocity()
-        if vel ~= vector.zero() and vector.dot(vel, self.gunspear:get_pos()-self.object:get_pos())/vector.length(vel) < 1 then
-            self:release()
+        local dist = self.gunspear:get_pos()-self.object:get_pos()
+        if vel ~= vector.zero() and (vector.dot(vel, dist)/vector.length(vel) < 1
+        or vector.dot(vel, dist-vector.new(0, 2, 0))/vector.length(vel) < 1) then
+            self:release(delta)
         end
     end,
-    release = function (self)
+    release = function (self, delta)
+        local vel = self.object:get_velocity()
         for _, object in ipairs(self.object:get_children()) do
             object:set_detach()
-            object:set_pos(self.object:get_pos())
-            object:add_velocity(self.object:get_velocity()*0.8)
+            object:set_pos(self.object:get_pos()-vel*delta)
+            object:add_velocity(vel*0.8)
             if self.gunspear:get_luaentity().grounded then celestial_spire.ground(object) end
         end
         self.gunspear:remove()

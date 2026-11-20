@@ -155,8 +155,10 @@ local function get_jump_data(player)
 end
 
 function celestial_spire.ground(player)
+    --core.chat_send_all("ground")
     local jump = get_jump_data(player)
     jump.airjump = 1
+    --jump.expired = true
     restock_speargun(player)
 end
 
@@ -208,6 +210,7 @@ core.register_globalstep(function(delta)
             restock_speargun(player)
             jump.grounded = BUFFER_TIME
             jump.airjump = 1
+            jump.expired = false
             if gliding >= 10 then gliding = 0; jump.expired = true end
             set_animation(player, "ground")
             end_pound(player)
@@ -231,7 +234,7 @@ core.register_globalstep(function(delta)
                 player:add_velocity(vector.new(0, JUMP_SPEED-yvel, 0))
                 jumping = JUMP_TIME
                 set_animation(player, "airjump")
-                if is_pounding(player) then end_pound(player, true, true) end
+                end_pound(player, true, true)
 
             -- otherwise, start gliding
             elseif gliding >= GLIDE_COOLDOWN and celestial_spire.has_ability(player, "glide") then
@@ -239,7 +242,7 @@ core.register_globalstep(function(delta)
                 if jump.gliding < 10 and yvel < GLIDE_FALL-1 then
                     player:add_velocity(vector.new(0, GLIDE_FALL-1-yvel, 0))
                 end
-                if is_pounding(player) then end_pound(player, true, true) end
+                end_pound(player, true, true)
             end
         end
 
