@@ -20,12 +20,13 @@ local function lq_turn2dir(self, target, speed_factor, anim)
             dir = vector.direction(self.object:get_pos(), tpos)
         else dir = target end
         mobkit.animate(self, anim or "stand")
-        local vel = vector.rotate(vector.new(0, 0, 1), self.object:get_rotation())
+        local vel = vector.rotate(vector.new(0, 0, 1), self.staticrot and self.rotation or self.object:get_rotation())
         if vector.distance(vel, dir) < 0.05 then return true end
         local i = self.dtime*3*turn_factor*(2-vector.dot(vel, dir))
         vel = vel*(1-i)+dir*i
         self.object:set_velocity(vector.normalize(vel)*self.max_speed*speed_factor)
-        self.object:set_rotation(vector.dir_to_rotation(vel))
+        if self.staticrot then self.rotation = vector.dir_to_rotation(vel)
+        else self.object:set_rotation(vector.dir_to_rotation(vel)) end
 	end
 	mobkit.queue_low(self, func)
 end
@@ -33,7 +34,7 @@ end
 local function lq_attack(self, target)
     local function func()
         self.object:set_velocity(vector.zero())
-        if vector.distance(self.object:get_pos(), target:get_pos()) <= self.attack.range then
+        if vector.distance(self.object:get_pos(), target:get_pos()) <= self.attack.range and not self.staticrot then
             target:punch(self.object, nil, self.attack)
         end
         mobkit.animate(self, "attack")
@@ -136,4 +137,86 @@ celestial_spire.register_spawn({
     spawn_on = {"cs_core:cloud2", "cs_core:cloud3"},
     weight = 2,
     min_dist = 200
+})
+
+local function chaos_die(self)
+    local pos = self.object:get_pos()
+    core.add_particlespawner({
+        amount = 100,
+        time = 0.01,
+        texture = "cs_mobs_stun_particle.png",
+        size = 2,
+        animation = {type="vertical_frames", aspect_w=8, aspect_h=8, length=0.4},
+        glow = 14,
+        pos = {min=pos+vector.new(-0.5, -0.5, -0.5), max=pos+vector.new(0.5, 0.5, 0.5)},
+        vel = vector.zero(),
+        exptime = {min=0.4, max=1},
+        --exclude_player = object:get_player_name()
+    })
+    core.after(0, function () self.object:remove() end)
+end
+
+core.register_entity("cs_mobs:chaos_vortex", {
+    initial_properties = {
+        physical = true,
+        collide_with_objects = false,
+        visual = "mesh",
+        visual_size = {x=20, y=20, z=20},
+        mesh = "ability_vortex.obj",
+        textures = {"chaos_vortex_animated.png^[sheet:2x2:0,0"},
+        use_texture_alpha = true,
+        glow = 14,
+        collisionbox = {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5},
+        selectionbox = {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}
+    },
+    timeout = 300,
+    buoyancy = 1,
+    max_hp = 5,
+    max_speed = 6,
+    gravity = 0,
+    view_range = 32,
+    on_activate = mobkit.actfunc,
+    on_step = mobkit.stepfunc,
+    get_staticdata = mobkit.statfunc,
+    animtime = 0,
+    animframe = 0,
+    basetex = "chaos_vortex_animated.png^[sheet:2x2:",
+    staticrot = true,
+    logic = function (self)
+        self.animtime = self.animtime+self.dtime
+        if self.animtime >= 0.1 then
+            self.animtime = self.animtime-0.1
+            self.animframe = (self.animframe+1)%4
+            self.object:set_properties({textures={
+                self.basetex..(self.animframe%2)..","..math.floor(self.animframe*0.5)
+            }})
+        end
+        for _, player in ipairs(core.get_connected_players()) do
+            if mobkit.is_pos_in_box(self.object:get_pos(), player:get_pos(), {-0.75, -0.5, -0.75, 0.75, 2.25, 0.75}) then
+                local hp = player:get_hp()
+                player:punch(self.object, nil, self.attack)
+                if player:get_hp() < hp then celestial_spire.stun(player) end
+                self.object:set_velocity(-self.object:get_velocity())
+                self.rotation = vector.dir_to_rotation(self.object:get_velocity())
+            end
+        end
+        if not mobkit.timer(self, 1) or celestial_spire.vitals(self, chaos_die) then return end
+        local priority = mobkit.get_queue_priority(self)
+        if priority < 10 then
+            local target = mobkit.get_nearby_player(self)
+            if target and not target:get_armor_groups().immortal then hq_hunt(self, 10, target) end
+        end
+        if mobkit.is_queue_empty_high(self) then hq_roam(self, 0) end
+    end,
+    on_punch = function (self, _, _, toolcaps, dir)
+        if not mobkit.is_alive(self) then return end
+        mobkit.hurt(self, toolcaps.damage_groups.fleshy or 1)
+        self.object:add_velocity(dir*3)
+        self.rotation = vector.dir_to_rotation(self.object:get_velocity())
+    end,
+    die = chaos_die,
+    attack = {range=0.5, damage_groups={fleshy=2}},
+    armor_groups = {fleshy=100},
+    animations = {stand={}, aggro={}, attack={loop=false}},
+    drop = {"cs_mobs:volt_orb"}
 })

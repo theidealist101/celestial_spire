@@ -17,7 +17,7 @@ function celestial_spire.vitals(self, die_func)
             end
         end end
         mobkit.clear_queue_high(self)
-        if die_func then die_func(self) else mobkit.hq_die(self) end
+        if die_func then die_func(self) elseif self.die then self:die() else mobkit.hq_die(self) end
         return true
     end
 end
@@ -178,3 +178,4 @@ dofile(modpath.."syrrus.lua")
 dofile(modpath.."daggers.lua")
 dofile(modpath.."monoliths.lua")
 dofile(modpath.."harpyqueen.lua")
+dofile(modpath.."stun.lua")

@@ -221,7 +221,9 @@ core.register_globalstep(function(delta)
         end
         jump.yvel = yvel
 
-        if buffer > 0 and jumping <= 0 and not jump.expired then
+        local stunned = player:get_meta():get_float("stun") > 0
+        if stunned then jumping = 0 end
+        if buffer > 0 and jumping <= 0 and not jump.expired and not stunned then
             -- if on the ground, just do a normal jump
             if jump.grounded > 0 then
                 jump.grounded = 0
@@ -257,7 +259,7 @@ core.register_globalstep(function(delta)
         else gravity = BASE_GRAVITY end
         set_physics(player, {
             gravity=gravity,
-            speed=gliding >= 10 and GLIDE_SPEED or BASE_SPEED
+            speed=stunned and 0 or gliding >= 10 and GLIDE_SPEED or BASE_SPEED
         })
 
         --play animations

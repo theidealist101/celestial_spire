@@ -576,6 +576,7 @@ core.register_entity("cs_mobs:harpyqueen", {
         end
         return true
     end,
+    die = hq_die,
     armor_groups = {fleshy=100},
     animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}, scream={}, dab={}},
     drop = queen_drops
