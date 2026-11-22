@@ -17,7 +17,7 @@ function celestial_spire.stun(object, time)
     local entity = object:get_luaentity()
     if object:is_player() then
         object:get_meta():set_float("stun", time)
-    elseif entity and mobkit.is_alive(object) and entity.memory then
+    elseif entity and mobkit.is_alive(object) and entity.memory and not entity.stun_immune then
         local stun = mobkit.recall(entity, "stun")
         if not stun or stun <= 0 then
             entity.old_logic = entity.old_logic or entity.logic
@@ -61,7 +61,6 @@ core.register_globalstep(function(delta)
         elseif entity and mobkit.is_alive(object) and entity.memory then
             stun = mobkit.recall(entity, "stun")
             if stun and stun > 0 then
-                core.chat_send_all(stun)
                 stun = stun-delta
                 mobkit.remember(entity, "stun", stun)
                 if stun <= 0 then entity.logic = entity.old_logic or entity.logic end

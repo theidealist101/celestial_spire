@@ -182,6 +182,7 @@ core.register_entity("cs_mobs:chaos_vortex", {
     animframe = 0,
     basetex = "chaos_vortex_animated.png^[sheet:2x2:",
     staticrot = true,
+    stun_immune = true,
     logic = function (self)
         self.animtime = self.animtime+self.dtime
         if self.animtime >= 0.1 then

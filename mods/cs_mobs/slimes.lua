@@ -38,9 +38,11 @@ end
 local function hq_roam(self, priority)
 	local func = function()
 		if mobkit.is_queue_empty_low(self) and self.isonground then
-            local tpos = mobkit.get_stand_pos(self)+vector.new(math.random(2, 10)*(math.random(2)*2-3), 0, math.random(2, 10)*(math.random(2)*2-3))
+            local tpos = mobkit.get_stand_pos(self)+vector.new(
+                math.random(2, self.jump_height*2)*(math.random(2)*2-3), 0,
+                math.random(2, self.jump_height*2)*(math.random(2)*2-3))
             --core.chat_send_all(dump(tpos-self.object:get_pos()))
-			local height, liquidflag = mobkit.get_terrain_height(tpos, 5)
+			local height, liquidflag = mobkit.get_terrain_height(tpos, self.jump_height)
 			if height and not liquidflag then
 				mobkit.lq_turn2pos(self, tpos)
 		        lq_smartjump(self, tpos, self.jump_height-math.random(), math.random(4, 8))
@@ -63,12 +65,17 @@ local function hq_hunt(self, priority, target)
 				return true
 			else
                 local tpos = vector.new(opos.x, pos.y, opos.z)
-                if dist > 5 then tpos = pos+vector.direction(pos, tpos)*5 end
+                if dist > self.jump_height then tpos = pos+vector.direction(pos, tpos)*self.jump_height end
 				mobkit.lq_turn2pos(self, tpos)
 				lq_smartjump(self, tpos, self.jump_height, 1)
 			end
 		end
-        if mobkit.is_pos_in_box(target:get_pos(), self.object:get_pos(), {-2, -0.5, -2, 2, 1.5, 2}) then
+        local properties = self.object:get_properties()
+        local box = properties.collisionbox or properties.selectionbox or {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}
+        local pbox = {-0.3, 0, -0.3, 0.3, 1.7, 0.3}
+        for i = 1, 3 do box[i] = box[i]-pbox[i+3] end
+        for i = 4, 6 do box[i] = box[i]+pbox[i-3] end
+        if mobkit.is_pos_in_box(target:get_pos(), self.object:get_pos(), box) then
             target:punch(self.object, nil, self.attack)
             -- bounce off
             local vy = self.object:get_velocity().y
@@ -79,6 +86,26 @@ local function hq_hunt(self, priority, target)
         end
 	end
 	mobkit.queue_high(self, func, priority)
+end
+
+local function slime_logic(self)
+    if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
+    local priority = mobkit.get_queue_priority(self)
+    if priority < 10 then
+        local target = mobkit.get_nearby_player(self)
+        if target and not target:get_armor_groups().immortal then hq_hunt(self, 10, target) end
+    end
+    if mobkit.is_queue_empty_high(self) then hq_roam(self, 0) end
+end
+
+local function slime_punch(self, source, _, toolcaps, dir)
+    if not mobkit.is_alive(self) then return end
+    mobkit.hurt(self, toolcaps.damage_groups.fleshy or 1)
+    self.object:add_velocity(dir*3)
+    if mobkit.is_alive(self) and source and source:is_player() then
+        mobkit.clear_queue_high(self)
+        hq_hunt(self, 10, source)
+    end
 end
 
 core.register_entity("cs_mobs:slime", {
@@ -102,24 +129,8 @@ core.register_entity("cs_mobs:slime", {
     on_activate = mobkit.actfunc,
     on_step = mobkit.stepfunc,
     get_staticdata = mobkit.statfunc,
-    logic = function (self)
-        if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
-        local priority = mobkit.get_queue_priority(self)
-        if priority < 10 then
-            local target = mobkit.get_nearby_player(self)
-            if target and not target:get_armor_groups().immortal then hq_hunt(self, 10, target) end
-        end
-        if mobkit.is_queue_empty_high(self) then hq_roam(self, 0) end
-    end,
-    on_punch = function (self, source, _, toolcaps, dir)
-        if not mobkit.is_alive(self) then return end
-        mobkit.hurt(self, toolcaps.damage_groups.fleshy or 1)
-        self.object:add_velocity(dir*3)
-        if mobkit.is_alive(self) and source and source:is_player() then
-            mobkit.clear_queue_high(self)
-            hq_hunt(self, 10, source)
-        end
-    end,
+    logic = slime_logic,
+    on_punch = slime_punch,
     attack = {range=2, damage_groups={fleshy=8}},
     armor_groups = {fleshy=100},
     animations = {stand={}, jump={loop=false}, jump_end={loop=false}},
@@ -135,4 +146,57 @@ celestial_spire.register_spawn({
     entity = "cs_mobs:slime",
     spawn_on = "cs_core:cloud2",
     weight = 3
+})
+
+local function activate_mimic(pos, node)
+    local object = core.add_entity(pos, node.name.."_active")
+    if not object then return end
+    core.remove_node(pos)
+    object:set_properties({node=node})
+end
+
+function celestial_spire.register_mimic(nodename, defs)
+    local nodedefs = table.copy(core.registered_nodes[nodename])
+    local desc = string.split(nodedefs.description, "\n")
+    desc[1] = desc[1].." Mimic"
+    nodedefs.description = table.concat(desc, "\n")
+    nodedefs.tiles = defs.tiles or nodedefs.tiles
+    nodedefs.on_punch = activate_mimic
+    nodedefs.on_rightclick = activate_mimic
+    nodename = "cs_mobs:"..string.split(nodename, ":")[2].."_mimic"
+    core.register_node(nodename, nodedefs)
+    core.register_entity(nodename.."_active", {
+        initial_properties = {
+            physical = nodedefs.walkable,
+            collide_with_objects = false,
+            visual = "node",
+            node = {name=nodename},
+            use_texture_alpha = nodedefs.use_texture_alpha and nodedefs.use_texture_alpha ~= "opaque",
+            collisionbox = nodedefs.collision_box and nodedefs.collision_box.fixed or {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5},
+            selectionbox = nodedefs.selection_box and nodedefs.selection_box.fixed or {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}
+        },
+        timeout = 300,
+        buoyancy = 0,
+        max_hp = 20,
+        max_speed = 4,
+        jump_height = 2,
+        view_range = 32,
+        on_activate = mobkit.actfunc,
+        on_step = mobkit.stepfunc,
+        get_staticdata = mobkit.statfunc,
+        logic = slime_logic,
+        on_punch = slime_punch,
+        on_death = defs.on_death,
+        attack = {range=1.5, damage_groups={fleshy=6}},
+        armor_groups = {fleshy=100},
+        animations = {stand={}, jump={loop=false}, jump_end={loop=false}},
+        drop = {"cs_core:heart 3"},
+        pound_immune = true
+    })
+end
+
+celestial_spire.register_mimic("cs_core:crate", {
+    on_death = function (self)
+        celestial_spire.do_crate_drop(self.object:get_pos())
+    end
 })

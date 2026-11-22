@@ -1,8 +1,21 @@
 celestial_spire.registered_craftinates = {}
 
+local craftable_suffix = core.colorize("#cccccc", "\nCan be crafted with certain items")
+
 function celestial_spire.register_craftinate(output, input1, input2)
     table.insert(celestial_spire.registered_craftinates, {output, input1, input2})
 end
+
+core.register_on_mods_loaded(function()
+    for _, craft in ipairs(celestial_spire.registered_craftinates) do
+        for _, itemname in ipairs({craft[2], craft[3]}) do
+            local description = core.registered_items[itemname].description
+            if description and string.sub(description, #description-#craftable_suffix+1) ~= craftable_suffix then
+                core.override_item(itemname, {description=description..craftable_suffix})
+            end
+        end
+    end
+end)
 
 local function get_craftinate(input1, input2)
     if type(input1) == "string" then input1 = ItemStack(input1) end

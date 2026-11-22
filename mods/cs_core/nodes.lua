@@ -122,17 +122,21 @@ core.register_node("cs_core:crate", {
                 return core.node_dig(pos, node, player)
             end
         end
-        local wpos = math.random()*crate_weights
-        for _, defs in ipairs(crate_drops) do
-            wpos = wpos-defs[2]
-            if wpos < 0 then
-                core.add_item(pos, defs[1])
-                return core.node_dig(pos, node, player)
-            end
-        end
+        celestial_spire.do_crate_drop(pos)
         return core.node_dig(pos, node, player)
     end
 })
+
+function celestial_spire.do_crate_drop(pos)
+    local wpos = math.random()*crate_weights
+    for _, defs in ipairs(crate_drops) do
+        wpos = wpos-defs[2]
+        if wpos < 0 then
+            core.add_item(pos, defs[1])
+            return true
+        end
+    end
+end
 
 celestial_spire.register_crate_drop("cs_core:slime 2", 0.5)
 celestial_spire.register_crate_drop("cs_core:heart 4")

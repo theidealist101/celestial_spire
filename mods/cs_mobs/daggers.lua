@@ -26,6 +26,8 @@ local function throw_dagger(rightclick)
         local dagger = core.add_entity(hand_pos+dir*2, "cs_mobs:dagger_thrown")
         if dagger then
             dagger:get_luaentity().bouncy = itemname == "cs_mobs:bouncy_dagger"
+            dagger:get_luaentity().stunny = itemname == "cs_mobs:volt_dagger"
+            dagger:set_properties({textures=core.registered_nodes[itemname].tiles})
             dagger_time[player] = 0.5
             dagger:set_velocity(dir*30)
             itemstack:take_item()
@@ -92,7 +94,11 @@ core.register_entity("cs_mobs:dagger_thrown", {
                 local odist = vector.distance(pos, opos)
                 local odiff = vector.dot(dir, vector.direction(pos, opos))
                 if odist < 2 and odiff > -0.5 and not (entity and entity.deflect and entity:deflect(self.object)) then
-                    object:punch(self.object, nil, {damage_groups={fleshy=self.bouncy and 3 or 4}})
+                    local hp = object:get_luaentity() and object:get_luaentity().hp or object:get_hp()
+                    object:punch(self.object, nil, {damage_groups={fleshy=self.stunny and 2 or 4}})
+                    if (object:get_luaentity() and object:get_luaentity().hp or object:get_hp()) < hp and self.stunny then
+                        celestial_spire.stun(object, 2)
+                    end
                     self.object:remove()
                     return
                 end
@@ -108,7 +114,7 @@ core.register_entity("cs_mobs:dagger_thrown", {
 })
 
 core.register_node("cs_mobs:bouncy_dagger", {
-    description = "Bouncy Dagger\n"..core.colorize("#cccccc", "Deals 3 damage"),
+    description = "Bouncy Dagger\n"..core.colorize("#cccccc", "Deals 4 damage"),
     drawtype = "mesh",
     mesh = "dagger.obj",
     tiles = {"bouncy_sirrus.png"},
@@ -122,3 +128,19 @@ core.register_node("cs_mobs:bouncy_dagger", {
 })
 
 celestial_spire.register_craftinate("cs_mobs:bouncy_dagger", "cs_mobs:dagger", "cs_core:slime")
+
+core.register_node("cs_mobs:volt_dagger", {
+    description = "Volt Dagger\n"..core.colorize("#cccccc", "Stuns enemies and deals 2 damage"),
+    drawtype = "mesh",
+    mesh = "dagger.obj",
+    tiles = {"volt_sirrus.png"},
+    inventory_image = "cs_mobs_volt_dagger.png",
+    wield_scale = {x=2, y=2, z=2},
+    node_placement_prediction = "",
+    stack_max = 9999,
+    on_place = throw_dagger(true),
+    on_secondary_use = throw_dagger(),
+    on_use = throw_dagger()
+})
+
+celestial_spire.register_craftinate("cs_mobs:volt_dagger", "cs_mobs:dagger", "cs_mobs:volt_orb")
