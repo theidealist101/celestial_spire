@@ -38,8 +38,8 @@ function mobkit.hurt(self, damage)
     if not self then return end
 	mobkit.make_sound(self, "hurt")
     self.hurtframes = 0.2
-    if not self.textures then self.textures = self.object:get_properties().textures end
-    local hurttex = table.copy(self.textures)
+    if not self.otextures then self.otextures = self.object:get_properties().textures end
+    local hurttex = table.copy(self.otextures)
     for i, t in ipairs(hurttex) do hurttex[i] = t.."^[brighten" end
     self.object:set_properties({textures=hurttex})
     return old_hurt(self, damage)
@@ -51,7 +51,7 @@ core.register_globalstep(function(delta)
         if entity and entity.hurtframes and entity.hurtframes > 0 then
             entity.hurtframes = entity.hurtframes-delta
             if entity.hurtframes <= 0 then
-                object:set_properties({textures=entity.textures})
+                object:set_properties({textures=entity.otextures})
             end
         end
     end

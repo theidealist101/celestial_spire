@@ -21,6 +21,17 @@ core.register_node("cs_core:void", {
     groups = {not_in_creative_inventory=1}
 })
 
+core.register_node("cs_core:spire_air", {
+    description = "Spire Air",
+    walkable = false,
+    pointable = false,
+    buildable_to = true,
+    floodable = true,
+    drawtype = "airlike",
+    paramtype = "light",
+    groups = {not_in_creative_inventory=1}
+})
+
 core.register_node("cs_core:spire_bricks", {
     description = "Spire Bricks",
     tiles = {"cs_core_spire_bricks.png"},
@@ -509,3 +520,74 @@ core.register_craftitem("cs_core:apple", {
 celestial_spire.register_crate_drop("cs_core:tofu", 2)
 celestial_spire.register_crate_drop("cs_core:nothingburger", 0.5)
 celestial_spire.register_crate_drop("cs_core:apple", 0.3)
+
+core.register_node("cs_core:lantern", {
+    description = "Lantern",
+    drawtype = "mesh",
+    mesh = "lantern.obj",
+    tiles = {"lantern.png"},
+    visual_scale = 2,
+    wield_scale = {x=2, y=2, z=2},
+    paramtype = "light",
+    light_source = 14,
+    walkable = false,
+    selection_box = {type="fixed", fixed={
+        {-0.375, -0.5, -0.375, 0.375, 0.25, 0.375},
+        {-0.25, 0.25, -0.25, 0.25, 0.5, 0.25}
+    }},
+    sounds = sounds.node_sound_glass_defaults(),
+    groups = {cracky=1}
+})
+
+core.register_node("cs_core:spire_grille", {
+    description = "Spire Grille",
+    drawtype = "glasslike",
+    tiles = {"cs_core_spire_grille.png"},
+    use_texture_alpha = "clip",
+    paramtype = "light",
+    sunlight_propagates = true,
+    sounds = sounds.node_sound_leaves_defaults(),
+    groups = {snappy=1, speargun_transparent=1}
+})
+
+core.register_node("cs_core:spire_slab", {
+    description = "Spire Slab",
+    drawtype = "nodebox",
+    node_box = {type="fixed", fixed={-0.5, -0.5, -0.5, 0.5, 0, 0.5}},
+    tiles = {"cs_core_spire_bricks.png"},
+    paramtype = "light",
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1}
+})
+
+core.register_node("cs_core:spire_shelf", {
+    description = "Spire Shelf",
+    drawtype = "nodebox",
+    node_box = {type="fixed", fixed={-0.5, 0, -0.5, 0.5, 0.5, 0.5}},
+    tiles = {"cs_core_spire_bricks.png"},
+    paramtype = "light",
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1}
+})
+
+core.register_node("cs_core:spire_stairs", {
+    description = "Spire Stairs",
+    drawtype = "nodebox",
+    node_box = {type="fixed", fixed={{-0.5, -0.5, -0.5, 0.5, 0, 0.5}, {-0.5, 0, 0, 0.5, 0.5, 0.5}}},
+    tiles = {"cs_core_spire_bricks.png"},
+    paramtype = "light",
+    paramtype2 = "4dir",
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1}
+})
+
+core.register_node("cs_core:spire_roof", {
+    description = "Spire Roof",
+    drawtype = "nodebox",
+    node_box = {type="fixed", fixed={{-0.5, 0, -0.5, 0.5, 0.5, 0.5}, {-0.5, -0.5, 0, 0.5, 0, 0.5}}},
+    tiles = {"cs_core_spire_bricks.png"},
+    paramtype = "light",
+    paramtype2 = "4dir",
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1}
+})

@@ -122,7 +122,7 @@ core.register_entity("cs_abilities:gunspear", {
         if not self.velocity then return end
         self:update_velocity()
         local pos = self.object:get_pos()+self.velocity*delta
-        for pointed in core.raycast(self.object:get_pos(), pos) do
+        for pointed in core.raycast(self.object:get_pos(), pos, true, false, {nodes={["group:speargun_transparent"]=false}}) do
             if pointed and pointed.intersection_point and pointed.ref ~= self.object then
                 pos = pointed.intersection_point-vector.normalize(self.velocity)*0.5
                 if pointed.ref then pointed.ref:punch(self.object, nil, {damage_groups={fleshy=7}}, vector.normalize(self.velocity)) end

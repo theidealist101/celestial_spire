@@ -18,6 +18,11 @@ local PARTHENON_MARGIN = 4
 local PARTHENON_FLOOR = 18
 local PARTHENON_NOISE_SCALE = 70
 local PARTHENON_NOISE_OFFSET = PARTHENON_FLOOR+PARTHENON_PILLAR_HEIGHT*0.5+10
+local SPIRE_ATRIUM = CLOUDLANDS_END-2
+local SPIRE_START = 48
+local SPIRE_BOSS_START = 768
+local SPIRE_END = 1024
+local SPIRE_SEGMENT_HEIGHT = 16
 
 local function pos_in_box(pos, minp, maxp)
     return pos.x >= minp.x and pos.x <= maxp.x
@@ -307,6 +312,28 @@ local function island_density(dist, y)
     return 1-dist-rry*rry
 end
 
+-- Choosing Spire segments
+
+local segschems = {"spire_hall", "spire_stairs"}
+
+local spire_segments = {
+    [vector.new(0, SPIRE_ATRIUM, 0)] = {"spire_atrium", tostring(90*rand:next(0, 3))},
+    [vector.new(0, SPIRE_START, 0)] = {"spire_hall", "0"}
+}
+local last_segment = "spire_hall"
+local rot = "0"
+local segs_in_row = 1
+for y = SPIRE_START+SPIRE_SEGMENT_HEIGHT, SPIRE_BOSS_START-SPIRE_SEGMENT_HEIGHT, SPIRE_SEGMENT_HEIGHT do
+    local next = last_segment
+    if rand:next(1, 5) <= segs_in_row then
+        repeat next = segschems[rand:next(1, #segschems)] until next ~= last_segment
+        rot = tostring(90*rand:next(0, 3))
+        last_segment = next
+        segs_in_row = 1
+    else segs_in_row = segs_in_row+1 end
+    spire_segments[vector.new(0, y, 0)] = {next, rot}
+end
+
 -- Noise params for terrain
 
 local cloudlands_noiseparams = {}
@@ -489,11 +516,17 @@ core.register_on_generated(function(_, minp, maxp, seed)
     vm:set_param2_data(data2)
     core.generate_ores(vm)
 
-    -- Ruins go after cloud veins, but before decorations such as grass
+    -- Ruins and spire rooms go after cloud veins, but before decorations such as grass
 
     for pos, name in pairs(aer_ruins) do
         if pos_in_box(pos, minp, maxp) then
             core.place_schematic_on_vmanip(vm, pos, modpath.."/schems/"..name..".mts", "0", {}, true, "place_center_x, place_center_z")
+        end
+    end
+    for pos, seg in pairs(spire_segments) do
+        if pos_in_box(pos, minp, maxp) then
+            core.place_schematic_on_vmanip(vm, pos, modpath.."/schems/"..seg[1]..".mts", seg[2],
+                seg[1] == "spire_atrium" and {} or {air="cs_core:spire_air"}, true, "place_center_x, place_center_z")
         end
     end
 
