@@ -68,8 +68,6 @@ core.register_abm({
     nodenames = {"cs_core:campfire", "cs_core:campfire_lit"},
     interval = 10,
     chance = 1,
-    min_y = 0,
-    max_y = 32,
     action = function (pos)
         local timer = core.get_node_timer(pos)
         if not timer:is_started() then timer:start(1) end

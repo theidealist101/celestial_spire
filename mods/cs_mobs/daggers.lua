@@ -30,6 +30,7 @@ local function throw_dagger(rightclick)
             entity.bouncy = defs.bouncy
             entity.stunny = defs.stunny
             entity.radius = defs.bomb
+            entity.source = player
             dagger:set_properties({textures=core.registered_nodes[itemname].tiles})
             dagger_time[player] = 0.5
             dagger:set_velocity(dir*30)

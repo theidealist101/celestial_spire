@@ -547,6 +547,19 @@ core.register_node("cs_core:lantern", {
     groups = {cracky=1}
 })
 
+core.register_abm({
+    nodenames = {"cs_core:lantern"},
+    interval = 10,
+    chance = 1,
+    min_y = 47,
+    max_y = 49,
+    action = function (pos)
+        if core.get_node(pos+vector.new(0, -1, 0)).name ~= "cs_core:spire_bricks" then
+            core.set_node(pos, {name="cs_core:spire_air"})
+        end
+    end
+})
+
 core.register_node("cs_core:spire_grille", {
     description = "Spire Grille",
     drawtype = "glasslike",

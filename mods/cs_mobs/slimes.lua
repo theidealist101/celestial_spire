@@ -220,6 +220,7 @@ celestial_spire.register_spawn({
 })
 
 celestial_spire.register_mimic("cs_core:goldpile", {
+    tiles = {"cs_core_goldpile.png^[multiply:#ffc080"},
     on_death = function (self)
         celestial_spire.do_crate_drop(self.object:get_pos(), true)
     end

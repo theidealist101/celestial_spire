@@ -317,21 +317,29 @@ end
 local segschems = {"spire_hall", "spire_stairs"}
 
 local spire_segments = {
-    [vector.new(0, SPIRE_ATRIUM, 0)] = {"spire_atrium", tostring(90*rand:next(0, 3))},
-    [vector.new(0, SPIRE_START, 0)] = {"spire_hall", "0"}
+    {vector.new(0, SPIRE_ATRIUM, 0), "spire_atrium", tostring(90*rand:next(0, 3))},
+    {vector.new(0, SPIRE_START, 0), "spire_hall", "0"},
+    {vector.new(0, SPIRE_START, 0), "spire_lights", "0"}
 }
 local last_segment = "spire_hall"
 local rot = "0"
 local segs_in_row = 1
 for y = SPIRE_START+SPIRE_SEGMENT_HEIGHT, SPIRE_BOSS_START-SPIRE_SEGMENT_HEIGHT, SPIRE_SEGMENT_HEIGHT do
     local next = last_segment
+    local next2
     if rand:next(1, 5) <= segs_in_row then
         repeat next = segschems[rand:next(1, #segschems)] until next ~= last_segment
-        rot = tostring(90*rand:next(0, 3))
+        if next == "spire_hall" then
+            next2 = {vector.new(0, y, 0), "spire_lights", rot}
+        else
+            rot = tostring(90*rand:next(0, 3))
+            next2 = {vector.new(0, y-1, 0), "spire_lights", rot}
+        end
         last_segment = next
         segs_in_row = 1
     else segs_in_row = segs_in_row+1 end
-    spire_segments[vector.new(0, y, 0)] = {next, rot}
+    table.insert(spire_segments, {vector.new(0, y, 0), next, rot})
+    if next2 then table.insert(spire_segments, next2) end
 end
 
 -- Noise params for terrain
@@ -523,10 +531,10 @@ core.register_on_generated(function(_, minp, maxp, seed)
             core.place_schematic_on_vmanip(vm, pos, modpath.."/schems/"..name..".mts", "0", {}, true, "place_center_x, place_center_z")
         end
     end
-    for pos, seg in pairs(spire_segments) do
-        if pos_in_box(pos, minp, maxp) then
-            core.place_schematic_on_vmanip(vm, pos, modpath.."/schems/"..seg[1]..".mts", seg[2],
-                seg[1] == "spire_atrium" and {} or {air="cs_core:spire_air"}, true, "place_center_x, place_center_z")
+    for _, seg in ipairs(spire_segments) do
+        if pos_in_box(seg[1], minp, maxp) then
+            core.place_schematic_on_vmanip(vm, seg[1], modpath.."/schems/"..seg[2]..".mts", seg[3],
+                seg[2] == "spire_atrium" and {} or {air="cs_core:spire_air"}, true, "place_center_x, place_center_z")
         end
     end
 
