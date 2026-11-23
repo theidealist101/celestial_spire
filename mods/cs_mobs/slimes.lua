@@ -163,17 +163,19 @@ function celestial_spire.register_mimic(nodename, defs)
     nodedefs.tiles = defs.tiles or nodedefs.tiles
     nodedefs.on_punch = activate_mimic
     nodedefs.on_rightclick = activate_mimic
+    nodedefs.on_destruct = function () end
     nodename = "cs_mobs:"..string.split(nodename, ":")[2].."_mimic"
     core.register_node(nodename, nodedefs)
+    local colbox = nodedefs.collision_box and nodedefs.collision_box.fixed or {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}
     core.register_entity(nodename.."_active", {
         initial_properties = {
-            physical = nodedefs.walkable,
+            physical = true, --nodedefs.walkable,
             collide_with_objects = false,
             visual = "node",
             node = {name=nodename},
             use_texture_alpha = nodedefs.use_texture_alpha and nodedefs.use_texture_alpha ~= "opaque",
-            collisionbox = nodedefs.collision_box and nodedefs.collision_box.fixed or {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5},
-            selectionbox = nodedefs.selection_box and nodedefs.selection_box.fixed or {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}
+            collisionbox = colbox,
+            selectionbox = colbox
         },
         timeout = 300,
         buoyancy = 0,
@@ -190,12 +192,15 @@ function celestial_spire.register_mimic(nodename, defs)
         attack = {range=1.5, damage_groups={fleshy=6}},
         armor_groups = {fleshy=100},
         animations = {stand={}, jump={loop=false}, jump_end={loop=false}},
-        drop = {"cs_core:heart 3"},
+        --drop = {"cs_core:heart 3"},
         pound_immune = true
     })
     core.register_entity(nodename.."_inactive", {
         on_activate = function (self)
-            core.set_node(self.object:get_pos(), {name=nodename})
+            local pos = self.object:get_pos()
+            if core.registered_nodes[core.get_node(pos).name].buildable_to then
+                core.set_node(pos, {name=nodename, param2=(nodedefs.paramtype2 == "leveled" and math.random(1, 32) or 0)})
+            end
             self.object:remove()
         end
     })
@@ -210,6 +215,19 @@ celestial_spire.register_mimic("cs_core:crate", {
 celestial_spire.register_spawn({
     spawntype = "spire",
     entity = "cs_mobs:crate_mimic_inactive",
+    spawn_on = "cs_core:spire_bricks",
+    min_height = 45
+})
+
+celestial_spire.register_mimic("cs_core:goldpile", {
+    on_death = function (self)
+        celestial_spire.do_crate_drop(self.object:get_pos(), true)
+    end
+})
+
+celestial_spire.register_spawn({
+    spawntype = "spire",
+    entity = "cs_mobs:goldpile_mimic_inactive",
     spawn_on = "cs_core:spire_bricks",
     min_height = 45
 })

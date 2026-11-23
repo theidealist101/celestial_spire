@@ -112,3 +112,5 @@ core.register_node("cs_mobs:volt_orb", {
     on_place = orb_use,
     on_secondary_use = orb_use
 })
+
+celestial_spire.register_crate_drop("cs_mobs:volt_orb", 1, true)

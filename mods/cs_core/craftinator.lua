@@ -76,12 +76,16 @@ core.register_node("cs_core:craftinator", {
 core.register_craftitem("cs_core:tidepod", {
     description = "Tidepod\n"..core.colorize("#cccccc", "Eating not recommended"),
     inventory_image = "tidepod_zero_tidepod.png",
+    stack_max = 9999,
     on_use = core.item_eat(-100000)
 })
+
+celestial_spire.register_crate_drop("cs_core:tidepod", 0.5, true)
 
 core.register_craftitem("cs_core:apple_real", {
     description = "Fresh Apple\n"..core.colorize("#cccccc", "Heals 16 HP"),
     inventory_image = "cs_core_apple_real.png",
+    stack_max = 9999,
     on_use = core.item_eat(16)
 })
 
@@ -90,6 +94,7 @@ celestial_spire.register_craftinate("cs_core:apple_real", "cs_core:apple", "cs_c
 core.register_craftitem("cs_core:anythingburger", {
     description = "Anything Burger\n"..core.colorize("#cccccc", "Why?"),
     inventory_image = "cs_core_anythingburger.png",
+    stack_max = 9999,
     on_use = core.item_eat(-100000)
 })
 

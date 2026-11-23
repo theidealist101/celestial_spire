@@ -125,7 +125,7 @@ local function get_spire_spawn_pos(delta, interval, height, reduction)
     if not newy then return end
     pos.y = newy
     local chance = 0
-    local objs = core.get_objects_inside_radius(pos, height*1.1)
+    local objs = core.get_objects_inside_radius(pos, height*0.5)
     for _, obj in ipairs(objs) do
         if not obj:is_player() then
             local lua = obj:get_luaentity()

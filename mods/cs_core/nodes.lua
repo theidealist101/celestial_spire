@@ -104,13 +104,14 @@ core.register_node("cs_core:slime", {
     groups = {temporary=1}
 })
 
-local crate_drops = {}
-local crate_weights = 0
-function celestial_spire.register_crate_drop(item, weight)
+local crate_drops, spire_drops = {}, {}
+local crate_weights, spire_weights = 0, 0
+function celestial_spire.register_crate_drop(item, weight, spire)
     assert(item, "no item in registered crate drop")
     weight = weight or 1
-    table.insert(crate_drops, {item, weight})
-    crate_weights = crate_weights+weight
+    table.insert(spire and spire_drops or crate_drops, {item, weight, spire})
+    if spire then spire_weights = spire_weights+weight
+    else crate_weights = crate_weights+weight end
 end
 
 core.register_node("cs_core:crate", {
@@ -138,9 +139,9 @@ core.register_node("cs_core:crate", {
     end
 })
 
-function celestial_spire.do_crate_drop(pos)
-    local wpos = math.random()*crate_weights
-    for _, defs in ipairs(crate_drops) do
+function celestial_spire.do_crate_drop(pos, spire)
+    local wpos = math.random()*(spire and spire_weights or crate_weights)
+    for _, defs in ipairs(spire and spire_drops or crate_drops) do
         wpos = wpos-defs[2]
         if wpos < 0 then
             core.add_item(pos, defs[1])
@@ -151,6 +152,7 @@ end
 
 celestial_spire.register_crate_drop("cs_core:slime 2", 0.5)
 celestial_spire.register_crate_drop("cs_core:heart 4")
+celestial_spire.register_crate_drop("cs_core:heart 4", 1, true)
 
 core.register_decoration({
     deco_type = "simple",
@@ -430,7 +432,8 @@ core.register_node("cs_core:silly_water_flowing", {
 
 core.register_craftitem("cs_core:royal_seal", {
     description = "Royal Seal\n"..core.colorize("#cccccc", "Unlocks certain chests"),
-    inventory_image = "cs_core_royal_seal.png"
+    inventory_image = "cs_core_royal_seal.png",
+    stack_max = 9999
 })
 
 local function register_chest(name, defs)
@@ -500,18 +503,21 @@ register_chest("cs_core:royal_chest", {
 core.register_craftitem("cs_core:tofu", {
     description = "Tofu\n"..core.colorize("#cccccc", "Heals 4 HP"),
     inventory_image = "cs_core_tofu.png",
-    on_use = core.item_eat(4)
+    on_use = core.item_eat(4),
+    stack_max = 9999
 })
 
 core.register_craftitem("cs_core:nothingburger", {
     description = "Nothing Burger\n"..core.colorize("#cccccc", "Heals 8 HP"),
     inventory_image = "cs_core_nothingburger.png",
-    on_use = core.item_eat(8)
+    on_use = core.item_eat(8),
+    stack_max = 9999
 })
 
 core.register_craftitem("cs_core:apple", {
     description = "Apple\n"..core.colorize("#cccccc", "Heals ?? HP"),
     inventory_image = "cs_core_apple.png",
+    stack_max = 9999,
     on_use = function (itemstack, user, pointed)
         core.do_item_eat(math.random(-4, 6)*2, nil, itemstack, user, pointed)
     end
@@ -520,6 +526,7 @@ core.register_craftitem("cs_core:apple", {
 celestial_spire.register_crate_drop("cs_core:tofu", 2)
 celestial_spire.register_crate_drop("cs_core:nothingburger", 0.5)
 celestial_spire.register_crate_drop("cs_core:apple", 0.3)
+celestial_spire.register_crate_drop("cs_core:nothingburger", 1, true)
 
 core.register_node("cs_core:lantern", {
     description = "Lantern",
@@ -590,4 +597,53 @@ core.register_node("cs_core:spire_roof", {
     paramtype2 = "4dir",
     sounds = sounds.node_sound_stone_defaults(),
     groups = {cracky=1}
+})
+
+core.register_craftitem("cs_core:goldcoin", {
+    description = "Gold Coin\n"..core.colorize("#cccccc", "Can be traded with merchants"),
+    inventory_image = "cs_core_goldcoin.png",
+    stack_max = 9999
+})
+
+celestial_spire.register_crate_drop("cs_core:goldcoin 20", 1, true)
+
+core.register_node("cs_core:goldpile", {
+    description = "Gold",
+    drawtype = "nodebox",
+    node_box = {type="leveled", fixed={-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}},
+    tiles = {"cs_core_goldpile.png"},
+    paramtype = "light",
+    sunlight_propagates = true,
+    paramtype2 = "leveled",
+    place_param2 = 16,
+    walkable = false,
+    sounds = sounds.node_sound_gravel_defaults(),
+    groups = {crumbly=1, temporary=1},
+    infotext = "Collect gold",
+    drop = {},
+    on_destruct = function (pos)
+        core.add_item(pos, "cs_core:goldcoin "..math.ceil(core.get_node(pos).param2*0.25))
+    end
+})
+
+core.register_decoration({
+    deco_type = "simple",
+    place_on = "cs_core:spire_bricks",
+    sidelen = 4,
+    noise_params = {
+        scale = 0.02,
+        offset = 0,
+        spread = {x=32, y=8, z=32},
+        seed = 1337,
+        octaves = 2,
+        flags = "absvalue"
+    },
+    y_min = 0,
+    y_max = 1000,
+    spawn_by = "cs_core:spire_air",
+    check_offset = 0,
+    flags = "all_floors, force_placement",
+    decoration = "cs_core:goldpile",
+    param2 = 1,
+    param2_max = 32
 })
