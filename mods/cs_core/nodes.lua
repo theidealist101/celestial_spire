@@ -552,9 +552,9 @@ core.register_abm({
     interval = 10,
     chance = 1,
     min_y = 47,
-    max_y = 49,
     action = function (pos)
-        if core.get_node(pos+vector.new(0, -1, 0)).name ~= "cs_core:spire_bricks" then
+        if core.get_node(pos+vector.new(0, -1, 0)).name == "cs_core:spire_air"
+        and core.get_node(pos+vector.new(0, 1, 0)).name == "cs_core:spire_air" then
             core.set_node(pos, {name="cs_core:spire_air"})
         end
     end
@@ -652,7 +652,7 @@ core.register_decoration({
         octaves = 2,
         flags = "absvalue"
     },
-    y_min = 0,
+    y_min = 47,
     y_max = 1000,
     spawn_by = "cs_core:spire_air",
     check_offset = 0,
@@ -661,3 +661,37 @@ core.register_decoration({
     param2 = 1,
     param2_max = 32
 })
+
+local spire_loot_weights = 50
+local registered_spire_loot = {["cs_core:spire_air"]=spire_loot_weights}
+
+function celestial_spire.register_spire_loot(node, weight)
+    weight = weight or 1
+    registered_spire_loot[node] = weight
+    spire_loot_weights = spire_loot_weights+weight
+end
+
+core.register_node("cs_core:spire_loot", {
+    description = "Spire Loot (how did you get this?)",
+    groups = {not_in_creative_inventory=1}
+})
+
+core.register_abm({
+    nodenames = {"cs_core:spire_loot"},
+    interval = 1,
+    chance = 1,
+    min_y = 47,
+    action = function (pos)
+        local wpos = (PcgRandom(pos.y*4+pos.x*2+pos.z):next()*0.01)%spire_loot_weights
+        for node, weight in pairs(registered_spire_loot) do
+            wpos = wpos-weight
+            if wpos < 0 then
+                core.set_node(pos, {name=node})
+                return
+            end
+        end
+    end
+})
+
+celestial_spire.register_spire_loot("cs_core:craftinator", 2)
+celestial_spire.register_spire_loot("cs_core:campfire", 3)

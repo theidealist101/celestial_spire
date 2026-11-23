@@ -23,6 +23,7 @@ local SPIRE_START = 48
 local SPIRE_BOSS_START = 768
 local SPIRE_END = 1024
 local SPIRE_SEGMENT_HEIGHT = 16
+local SPIRE_ROOM_HEIGHT = 4
 
 local function pos_in_box(pos, minp, maxp)
     return pos.x >= minp.x and pos.x <= maxp.x
@@ -321,9 +322,12 @@ local spire_segments = {
     {vector.new(0, SPIRE_START, 0), "spire_hall", "0"},
     {vector.new(0, SPIRE_START, 0), "spire_lights", "0"}
 }
+local spire_rooms = {}
 local last_segment = "spire_hall"
 local rot = "0"
 local segs_in_row = 1
+local last_rooms = {}
+
 for y = SPIRE_START+SPIRE_SEGMENT_HEIGHT, SPIRE_BOSS_START-SPIRE_SEGMENT_HEIGHT, SPIRE_SEGMENT_HEIGHT do
     local next = last_segment
     local next2
@@ -340,6 +344,22 @@ for y = SPIRE_START+SPIRE_SEGMENT_HEIGHT, SPIRE_BOSS_START-SPIRE_SEGMENT_HEIGHT,
     else segs_in_row = segs_in_row+1 end
     table.insert(spire_segments, {vector.new(0, y, 0), next, rot})
     if next2 then table.insert(spire_segments, next2) end
+    for roomy = 0, SPIRE_SEGMENT_HEIGHT-SPIRE_ROOM_HEIGHT, SPIRE_ROOM_HEIGHT do
+        local slots = next == "spire_stairs" and {tostring((tonumber(rot)+360*roomy/SPIRE_SEGMENT_HEIGHT)%360)}
+            or {"0", "90", "180", "270"}
+        local rooms = {}
+        if not last_rooms[""] and rand:next(0, next == "spire_stairs" and 1 or 3) == 0 then
+            table.insert(spire_rooms, {vector.new(0, y+roomy, 0), "spire_room1", slots[rand:next(1, #slots)]})
+            rooms[""] = true
+        end
+        for _, r in ipairs(slots) do
+            if not last_rooms[r] and rand:next(0, next == "spire_stairs" and 1 or 2) == 0 then
+                table.insert(spire_rooms, {vector.new(0, y+roomy, 0), "spire_room2", r})
+                rooms[r] = true
+            end
+        end
+        last_rooms = rooms
+    end
 end
 
 -- Noise params for terrain
@@ -534,7 +554,15 @@ core.register_on_generated(function(_, minp, maxp, seed)
     for _, seg in ipairs(spire_segments) do
         if pos_in_box(seg[1], minp, maxp) then
             core.place_schematic_on_vmanip(vm, seg[1], modpath.."/schems/"..seg[2]..".mts", seg[3],
-                seg[2] == "spire_atrium" and {} or {air="cs_core:spire_air"}, true, "place_center_x, place_center_z")
+                seg[2] == "spire_atrium" and {["cs_core:aer_bricks"]="cs_core:spire_air"} or {air="cs_core:spire_air"},
+                true, "place_center_x, place_center_z")
+        end
+    end
+    for _, seg in ipairs(spire_rooms) do
+        if pos_in_box(seg[1], minp, maxp) then
+            core.place_schematic_on_vmanip(vm, seg[1], modpath.."/schems/"..seg[2]..".mts", seg[3],
+                {["cs_core:spire_grille"]="cs_core:spire_air", ["cs_core:aer_bricks"]="cs_core:spire_loot"},
+                true, "place_center_x, place_center_z")
         end
     end
 

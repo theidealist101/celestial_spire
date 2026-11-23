@@ -155,7 +155,7 @@ local function activate_mimic(pos, node)
     object:set_properties({node=node})
 end
 
-function celestial_spire.register_mimic(nodename, defs)
+function celestial_spire.register_mimic(nodename, defs, actual_name)
     local nodedefs = table.copy(core.registered_nodes[nodename])
     local desc = string.split(nodedefs.description, "\n")
     desc[1] = desc[1].." Mimic"
@@ -165,14 +165,15 @@ function celestial_spire.register_mimic(nodename, defs)
     nodedefs.on_rightclick = activate_mimic
     nodedefs.on_destruct = function () end
     nodename = "cs_mobs:"..string.split(nodename, ":")[2].."_mimic"
-    core.register_node(nodename, nodedefs)
+    if actual_name then core.register_node(":"..actual_name, nodedefs)
+    else actual_name = nodename; core.register_node(actual_name, nodedefs) end
     local colbox = nodedefs.collision_box and nodedefs.collision_box.fixed or {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}
     core.register_entity(nodename.."_active", {
         initial_properties = {
             physical = true, --nodedefs.walkable,
             collide_with_objects = false,
             visual = "node",
-            node = {name=nodename},
+            node = {name=actual_name},
             use_texture_alpha = nodedefs.use_texture_alpha and nodedefs.use_texture_alpha ~= "opaque",
             collisionbox = colbox,
             selectionbox = colbox
@@ -199,7 +200,7 @@ function celestial_spire.register_mimic(nodename, defs)
         on_activate = function (self)
             local pos = self.object:get_pos()
             if core.registered_nodes[core.get_node(pos).name].buildable_to then
-                core.set_node(pos, {name=nodename, param2=(nodedefs.paramtype2 == "leveled" and math.random(1, 32) or 0)})
+                core.set_node(pos, {name=actual_name, param2=(nodedefs.paramtype2 == "leveled" and math.random(1, 32) or 0)})
             end
             self.object:remove()
         end
@@ -220,7 +221,7 @@ celestial_spire.register_spawn({
 })
 
 celestial_spire.register_mimic("cs_core:goldpile", {
-    tiles = {"cs_core_goldpile.png^[multiply:#ffc080"},
+    tiles = {"cs_core_goldpile.png^[multiply:#ffe0c0"},
     on_death = function (self)
         celestial_spire.do_crate_drop(self.object:get_pos(), true)
     end
@@ -232,3 +233,21 @@ celestial_spire.register_spawn({
     spawn_on = "cs_core:spire_bricks",
     min_height = 45
 })
+
+celestial_spire.register_mimic("cs_core:craftinator", {
+    tiles = {"cs_core_craftinator_top.png^[multiply:#ffe0c0",
+        "cs_core_craftinator_bottom.png^[multiply:#ffe0c0", "cs_core_craftinator.png^[multiply:#ffe0c0"},
+    on_death = function (self)
+        core.add_item(self.object:get_pos(),
+            celestial_spire.registered_craftinates[math.random(#celestial_spire.registered_craftinates)][1])
+    end
+})
+
+celestial_spire.register_mimic("cs_core:nest_chest", {
+    on_death = function (self)
+        celestial_spire.do_crate_drop(self.object:get_pos(), true)
+    end
+})
+
+celestial_spire.register_spire_loot("cs_mobs:craftinator_mimic")
+celestial_spire.register_spire_loot("cs_mobs:nest_chest_mimic")
