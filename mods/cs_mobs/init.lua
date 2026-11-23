@@ -113,6 +113,41 @@ core.register_on_player_hpchange(function(player, hp_change, reason)
     return diff
 end, true)
 
+local function get_spire_spawn_pos(delta, interval, height, reduction)
+    delta = math.min(delta, 0.1)
+    local players = core.get_connected_players()
+    if math.random() >= delta*#players/interval then return end
+    local player = players[math.random(#players)]
+    local pos = vector.new(0, player:get_pos().y+height*(math.random(2)*2-3), 0)
+    repeat pos = vector.new(math.random(-16, 16), pos.y, math.random(-16, 16))
+    until math.hypot(pos.x, pos.z) < 17
+    local newy = mobkit.get_terrain_height(pos, 16)
+    if not newy then return end
+    pos.y = newy
+    local chance = 0
+    local objs = core.get_objects_inside_radius(pos, height*1.1)
+    for _, obj in ipairs(objs) do
+        if not obj:is_player() then
+            local lua = obj:get_luaentity()
+            if lua and lua.name ~= "__builtin:item" then
+                chance = chance+(1-chance)*reduction
+            end
+        end
+    end
+    if chance < math.random() then
+        objs = core.get_objects_inside_radius(pos, math.abs(pos.y-player:get_pos().y)*0.95)
+        for _, obj in ipairs(objs) do
+            if obj:is_player() then return end
+        end
+        return pos
+    end
+end
+
+local spawntypes = {
+    cloudlands = function (delta) return mobkit.get_spawn_pos_abr(delta, 0.2, math.random(64, 128), 1, 0.2) end,
+    spire = function (delta) return get_spire_spawn_pos(delta, 0.2, math.random(64, 128), 0.2) end
+}
+
 celestial_spire.registered_spawns = {}
 
 function celestial_spire.register_spawn(defs)
@@ -122,6 +157,9 @@ function celestial_spire.register_spawn(defs)
     defs.spawn_on = type(defs.spawn_on) == "string" and {defs.spawn_on} or defs.spawn_on
     defs.min_dist = defs.min_dist or 0
     defs.max_dist = defs.max_dist or 100000
+    defs.min_height = defs.min_height or -100000
+    defs.max_height = defs.max_height or 100000
+    defs.spawntype = defs.spawntype or "cloudlands"
     table.insert(celestial_spire.registered_spawns, defs)
 end
 
@@ -132,26 +170,29 @@ core.register_globalstep(function(delta)
             last_punch[player] = -1000
         else iframes[player] = (iframes[player] or 0)-delta end
     end
-    local spawnpos = mobkit.get_spawn_pos_abr(delta, 0.2, math.random(64, 128), 1, 0.2)
-    if spawnpos then
-        local valid = {}
-        local total_weight = 0
-        local node_under = core.get_node(spawnpos+vector.new(0, -1, 0))
-        local dist = spawnpos.x^2+spawnpos.z^2
-        for _, defs in ipairs(celestial_spire.registered_spawns) do
-            if table.indexof(defs.spawn_on, node_under.name) > 0
-            and defs.min_dist^2 <= dist and defs.max_dist^2 >= dist
-            and math.random() >= defs.fail_chance then
-                valid[defs.entity] = (valid[defs.entity] or 0)+defs.weight
-                total_weight = total_weight+defs.weight
+    for spawntype, spawnfunc in pairs(spawntypes) do
+        local spawnpos = spawnfunc(delta)
+        if spawnpos then
+            local valid = {}
+            local total_weight = 0
+            local node_under = core.get_node(spawnpos+vector.new(0, -1, 0))
+            local dist = spawnpos.x^2+spawnpos.z^2
+            for _, defs in ipairs(celestial_spire.registered_spawns) do
+                if defs.spawntype == spawntype and table.indexof(defs.spawn_on, node_under.name) > 0
+                and defs.min_dist^2 <= dist and defs.max_dist^2 >= dist
+                and defs.min_height <= spawnpos.y and defs.max_height >= spawnpos.y
+                and math.random() >= defs.fail_chance then
+                    valid[defs.entity] = (valid[defs.entity] or 0)+defs.weight
+                    total_weight = total_weight+defs.weight
+                end
             end
-        end
-        local pos = math.random()*total_weight
-        for entity, weight in pairs(valid) do
-            pos = pos-weight
-            if pos < 0 then
-                core.add_entity(spawnpos, entity)
-                break
+            local pos = math.random()*total_weight
+            for entity, weight in pairs(valid) do
+                pos = pos-weight
+                if pos < 0 then
+                    core.add_entity(spawnpos, entity)
+                    break
+                end
             end
         end
     end

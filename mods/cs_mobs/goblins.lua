@@ -124,3 +124,17 @@ core.register_entity("cs_mobs:hewling", {
     drop = {"cs_core:heart 2"},
     pound_immune = true
 })
+
+celestial_spire.register_spawn({
+    entity = "cs_mobs:hewling",
+    spawn_on = "cs_core:spire_bricks",
+    weight = 0.5,
+    max_dist = 16
+})
+
+celestial_spire.register_spawn({
+    spawntype = "spire",
+    entity = "cs_mobs:hewling",
+    spawn_on = "cs_core:spire_bricks",
+    weight = 2
+})

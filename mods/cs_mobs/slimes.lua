@@ -193,10 +193,23 @@ function celestial_spire.register_mimic(nodename, defs)
         drop = {"cs_core:heart 3"},
         pound_immune = true
     })
+    core.register_entity(nodename.."_inactive", {
+        on_activate = function (self)
+            core.set_node(self.object:get_pos(), {name=nodename})
+            self.object:remove()
+        end
+    })
 end
 
 celestial_spire.register_mimic("cs_core:crate", {
     on_death = function (self)
         celestial_spire.do_crate_drop(self.object:get_pos())
     end
+})
+
+celestial_spire.register_spawn({
+    spawntype = "spire",
+    entity = "cs_mobs:crate_mimic_inactive",
+    spawn_on = "cs_core:spire_bricks",
+    min_height = 45
 })

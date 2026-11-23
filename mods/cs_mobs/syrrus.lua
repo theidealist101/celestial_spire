@@ -221,3 +221,10 @@ core.register_entity("cs_mobs:chaos_vortex", {
     animations = {stand={}, aggro={}, attack={loop=false}},
     drop = {"cs_mobs:volt_orb"}
 })
+
+celestial_spire.register_spawn({
+    spawntype = "spire",
+    entity = "cs_mobs:chaos_vortex",
+    spawn_on = "cs_core:spire_bricks",
+    min_height = 100
+})
