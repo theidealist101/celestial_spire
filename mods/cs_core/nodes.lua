@@ -153,6 +153,7 @@ end
 celestial_spire.register_crate_drop("cs_core:slime 2", 0.5)
 celestial_spire.register_crate_drop("cs_core:heart 4")
 celestial_spire.register_crate_drop("cs_core:heart 4", 1, true)
+celestial_spire.register_crate_drop("cs_core:tidepod", 0.5, true)
 
 core.register_decoration({
     deco_type = "simple",

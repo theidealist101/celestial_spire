@@ -80,8 +80,6 @@ core.register_craftitem("cs_core:tidepod", {
     on_use = core.item_eat(-100000)
 })
 
-celestial_spire.register_crate_drop("cs_core:tidepod", 0.5, true)
-
 core.register_craftitem("cs_core:apple_real", {
     description = "Fresh Apple\n"..core.colorize("#cccccc", "Heals 16 HP"),
     inventory_image = "cs_core_apple_real.png",

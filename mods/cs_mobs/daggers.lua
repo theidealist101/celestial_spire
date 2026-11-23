@@ -23,10 +23,13 @@ local function throw_dagger(rightclick)
         end
         local hand_pos = player:get_pos()+vector.new(0, player:get_properties().eye_height, 0)
         local dir = player:get_look_dir()
-        local dagger = core.add_entity(hand_pos+dir*2, "cs_mobs:dagger_thrown")
+        local defs = core.registered_items[itemname]
+        local dagger = core.add_entity(hand_pos+dir*2, defs.bomb and "cs_mobs:revenant_bomb" or "cs_mobs:dagger_thrown")
         if dagger then
-            dagger:get_luaentity().bouncy = itemname == "cs_mobs:bouncy_dagger"
-            dagger:get_luaentity().stunny = itemname == "cs_mobs:volt_dagger"
+            local entity = dagger:get_luaentity()
+            entity.bouncy = defs.bouncy
+            entity.stunny = defs.stunny
+            entity.radius = defs.bomb
             dagger:set_properties({textures=core.registered_nodes[itemname].tiles})
             dagger_time[player] = 0.5
             dagger:set_velocity(dir*30)
@@ -122,6 +125,7 @@ core.register_node("cs_mobs:bouncy_dagger", {
     wield_scale = {x=2, y=2, z=2},
     node_placement_prediction = "",
     stack_max = 9999,
+    bouncy = true,
     on_place = throw_dagger(true),
     on_secondary_use = throw_dagger(),
     on_use = throw_dagger()
@@ -138,9 +142,28 @@ core.register_node("cs_mobs:volt_dagger", {
     wield_scale = {x=2, y=2, z=2},
     node_placement_prediction = "",
     stack_max = 9999,
+    stunny = true,
     on_place = throw_dagger(true),
     on_secondary_use = throw_dagger(),
     on_use = throw_dagger()
 })
 
 celestial_spire.register_craftinate("cs_mobs:volt_dagger", "cs_mobs:dagger", "cs_mobs:volt_orb")
+
+core.register_node("cs_mobs:spirit_bomb", {
+    description = "Spirit Bomb\n"..core.colorize("#cccccc", "Explodes dealing 22 damage"),
+    drawtype = "mesh",
+    mesh = "spirit_bomb.obj",
+    tiles = {"spirit_bomb.png^[opacity:200"},
+    visual_scale = 2,
+    wield_scale = vector.new(2, 2, 2),
+    inventory_image = "cs_mobs_spirit_bomb.png",
+    use_texture_alpha = "blend",
+    node_placement_prediction = "",
+    stack_max = 9999,
+    bomb = 6,
+    light_source = 14,
+    on_place = throw_dagger(true),
+    on_use = throw_dagger(),
+    on_secondary_use = throw_dagger()
+})
