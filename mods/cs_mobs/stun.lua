@@ -2,7 +2,7 @@
 
 local function hq_stun(self)
     local function func()
-        if celestial_spire.vitals(self, self.die) then return end
+        if celestial_spire.vitals(self) then return end
         local stun = mobkit.recall(self, "stun")
         if not stun or stun <= 0 then return true end
         if mobkit.is_queue_empty_low(self) then

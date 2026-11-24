@@ -517,7 +517,7 @@ core.register_entity("cs_mobs:harpyqueen", {
         self.airjump_timer = self.airjump_timer-self.dtime
         local phase = mobkit.recall(self, "phase") or 1
         local step_rate = phase == 1 and 1 or phase == 2 and 0.8 or 0.5
-        if not mobkit.timer(self, step_rate) or celestial_spire.vitals(self, hq_die) then return end
+        if not mobkit.timer(self, step_rate) or celestial_spire.vitals(self) then return end
         local priority = mobkit.get_queue_priority(self)
         local harpies, thorns = get_add_count(self)
         local add_cap = 2+phase
@@ -579,7 +579,14 @@ core.register_entity("cs_mobs:harpyqueen", {
     die = hq_die,
     armor_groups = {fleshy=100},
     animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}, scream={}, dab={}},
-    drop = queen_drops
+    drop = queen_drops,
+    bestiary = "Harpy Queen"
+})
+
+celestial_spire.register_entry({
+    title = "Harpy Queen",
+    area = "Summoned from the throne in the aerfolk temple",
+    description = "The last great monarch of the aerfolk. In her time, she was renowned and loved by her people. Such is the fate of all who stand in the way of the Spire."
 })
 
 core.register_node("cs_mobs:harpy_throne", { --placeholder

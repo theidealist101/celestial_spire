@@ -139,6 +139,13 @@ celestial_spire.register_spawn({
     min_dist = 200
 })
 
+celestial_spire.register_entry({
+    title = "Syrrus",
+    area = "Found in the outer regions of Cloudlands, especially on yellow clouds",
+    description = "Small patches of cloud given a twisted life through blight. Nobody knows where they got their daggers and helmets from.",
+    count = 30
+})
+
 local function chaos_die(self)
     local pos = self.object:get_pos()
     core.add_particlespawner({
@@ -201,7 +208,7 @@ core.register_entity("cs_mobs:chaos_vortex", {
                 self.rotation = vector.dir_to_rotation(self.object:get_velocity())
             end
         end
-        if not mobkit.timer(self, 1) or celestial_spire.vitals(self, chaos_die) then return end
+        if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
         local priority = mobkit.get_queue_priority(self)
         if priority < 10 then
             local target = mobkit.get_nearby_player(self)
@@ -227,4 +234,11 @@ celestial_spire.register_spawn({
     entity = "cs_mobs:chaos_vortex",
     spawn_on = "cs_core:spire_bricks",
     min_height = 100
+})
+
+celestial_spire.register_entry({
+    title = "Chaos Vortex",
+    area = "Found throughout the Spire, except near the bottom, and from monoliths in the Spire",
+    description = "When enough energy is concentrated in a small area, it can condense into a vortex. Natural examples were known and venerated by the aerfolk, but the strength of the tower's chaotic energy is enough that these are a regular sight.",
+    count = 30
 })

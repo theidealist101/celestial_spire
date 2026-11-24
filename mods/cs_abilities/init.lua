@@ -113,6 +113,7 @@ local modpath = core.get_modpath(core.get_current_modname()).."/"
 local restock_speargun = dofile(modpath.."speargun.lua")
 local set_animation = dofile(modpath.."aerwings.lua")
 local end_pound, is_pounding = dofile(modpath.."trident.lua")
+dofile(modpath.."bestiary.lua")
 
 core.register_on_joinplayer(function(player)
     player:set_physics_override({

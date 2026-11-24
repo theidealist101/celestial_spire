@@ -218,3 +218,12 @@ celestial_spire.register_spawn({
     weight = 0.5,
     min_height = 200
 })
+
+celestial_spire.register_entry({
+    title = "Revenant",
+    area = "Found in the upper regions of the Spire, and rarely from monoliths in the Spire",
+    description = [[Fleeting phantoms without a cause, wielding ghostly bombs which damage the soul directly without any impact on the environment around them.
+
+Where do they come from? What great power could have created such things?]],
+    count = 10
+})

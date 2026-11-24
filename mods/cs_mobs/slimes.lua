@@ -148,6 +148,13 @@ celestial_spire.register_spawn({
     weight = 3
 })
 
+celestial_spire.register_entry({
+    title = "Slime",
+    area = "Found throughout Cloudlands, especially on blue clouds, and from a monolith in the airjump shrine",
+    description = "These huge masses of goop act purely on instinct. They are largely peaceful, but take care not to get too close.",
+    count = 20
+})
+
 local function activate_mimic(pos, node)
     local object = core.add_entity(pos, node.name.."_active")
     if not object then return end
@@ -194,7 +201,8 @@ function celestial_spire.register_mimic(nodename, defs, actual_name)
         armor_groups = {fleshy=100},
         animations = {stand={}, jump={loop=false}, jump_end={loop=false}},
         --drop = {"cs_core:heart 3"},
-        pound_immune = true
+        pound_immune = true,
+        bestiary = "Mimic"
     })
     core.register_entity(nodename.."_inactive", {
         on_activate = function (self)
@@ -206,6 +214,15 @@ function celestial_spire.register_mimic(nodename, defs, actual_name)
         end
     })
 end
+
+celestial_spire.register_entry({
+    title = "Mimic",
+    area = "Found in multiple variants throughout the Spire",
+    description = [[Mimics are not creations of the Spireblight; they have existed throughout history. But as the Spire grew, they were drawn to it. No longer are they found elsewhere.
+
+They can be found in various shapes, but fortunately they are stupid. They will often imitate things that were found in their old environments, not in the Spire; and even when they do not, they can usually be distinguished by their colour.]],
+    count = 30
+})
 
 celestial_spire.register_mimic("cs_core:crate", {
     on_death = function (self)

@@ -4,20 +4,22 @@ mobkit.terminal_velocity = 1000000
 
 math.hypot = math.hypot
 
-function celestial_spire.vitals(self, die_func)
+function celestial_spire.vitals(self, killer)
     mobkit.vitals(self)
     if self.hp <= 0 then
+        local pos = self.object:get_pos()
         self.object:set_properties({static_save=false})
-        if self.on_death then self:on_death() end
+        if self.on_death then self:on_death(killer) end
+        if self.bestiary and killer then celestial_spire.record_entry(killer, self.bestiary) end
         if self.drop then for _, i in ipairs(self.drop) do
             if type(i) == "table" and i[2] and math.random() >= i[2] then --pass
             else
-                local item = core.add_item(self.object:get_pos(), type(i) == "table" and i[1] or i)
+                local item = core.add_item(pos, type(i) == "table" and i[1] or i)
                 if item then item:set_velocity(vector.random_direction()) end
             end
         end end
         mobkit.clear_queue_high(self)
-        if die_func then die_func(self) elseif self.die then self:die() else mobkit.hq_die(self) end
+        if self.die then self:die() else mobkit.hq_die(self) end
         return true
     end
 end
@@ -43,6 +45,25 @@ function mobkit.hurt(self, damage)
     for i, t in ipairs(hurttex) do hurttex[i] = t.."^[brighten" end
     self.object:set_properties({textures=hurttex})
     return old_hurt(self, damage)
+end
+
+local old_rentity = core.register_entity
+function core.register_entity(name, defs)
+    local old_punch = defs.on_punch
+    defs.on_punch = function (self, puncher, ...)
+        if self.hp and self.hp <= 0 then return end
+        local out = old_punch(self, puncher, ...)
+        celestial_spire.vitals(self, puncher)
+        return out
+    end
+    if not defs.bestiary then
+        local stripped = string.split(string.split(name, ":")[2], "_")
+        for i, sub in ipairs(stripped) do
+            stripped[i] = string.upper(string.sub(sub, 1, 1))..string.sub(sub, 2)
+        end
+        defs.bestiary = table.concat(stripped, " ")
+    end
+    return old_rentity(name, defs)
 end
 
 core.register_globalstep(function(delta)

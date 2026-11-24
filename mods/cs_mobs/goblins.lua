@@ -54,6 +54,13 @@ celestial_spire.register_spawn({
     spawn_on = "cs_core:grass"
 })
 
+celestial_spire.register_entry({
+    title = "Goblin",
+    area = "Found on grassy islands in Cloudlands, and from monoliths in Cloudlands",
+    description = "Small, mindless creatures spawned from the great tower's influence. They can be killed without restraint.",
+    count = 30
+})
+
 core.register_entity("cs_mobs:thornback", {
     initial_properties = {
         physical = true,
@@ -94,6 +101,15 @@ celestial_spire.register_spawn({
     entity = "cs_mobs:thornback",
     spawn_on = {"cs_core:cloud2", "cs_core:cloud3"},
     max_dist = 150
+})
+
+celestial_spire.register_entry({
+    title = "Thornback",
+    area = "Found in the central regions of Cloudlands, especially on yellow clouds",
+    description = [[Despite their strange appearance, these are actually goblins. Their crab-like features seem to be a result of the blight's accelerated evolution.
+
+Their backs are covered in sharp, crystalline thorns. Trying to pogo on them will only hurt you.]],
+    count = 5
 })
 
 core.register_entity("cs_mobs:hewling", {
@@ -137,4 +153,11 @@ celestial_spire.register_spawn({
     entity = "cs_mobs:hewling",
     spawn_on = "cs_core:spire_bricks",
     weight = 2
+})
+
+celestial_spire.register_entry({
+    title = "Hewling",
+    area = "Found throughout the Spire, and from monoliths in the Spire",
+    description = "When a goblin dies, its spirit is reanimated as one of these. They are the weakest creatures of the Spire, but take care that the power balance does not begin to shift.",
+    count = 50
 })

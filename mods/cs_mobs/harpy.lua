@@ -196,6 +196,13 @@ celestial_spire.register_spawn({
     spawn_on = "cs_core:aer_tile"
 })
 
+celestial_spire.register_entry({
+    title = "Harpy",
+    area = "Found in the inner regions of Cloudlands, especially on pink clouds, and in certain aerfolk ruins",
+    description = "Those of the aerfolk who did not die were transformed into monsters, wielding an unearthly magic not their own.",
+    count = 20
+})
+
 core.register_entity("cs_mobs:harpy_orb", {
     initial_properties = {
         physical = false,
