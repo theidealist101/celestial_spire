@@ -2,10 +2,16 @@ local boss_music = {
     ["cs_mobs:harpyqueen"] = {"Queen-of-realms-no-more", 3}
 }
 
+local title_music = {
+    cloudlands = {"Cloudlands", "Look-out-upon-the-world"},
+    spire = {"The Spire", "The-trials-begin"}
+}
+
 local down = vector.new(0, -1, 0)
 local music_data = {}
 local music_handles = {}
 local title_data = {}
+local area_data = {}
 
 local function set_music(player, music)
     if music_data[player] and music and music_data[player][1] == music[1] then return end
@@ -37,6 +43,13 @@ local function set_title(player, title)
     }), 0}
 end
 
+local function get_area(pos)
+    if (pos.y < 30 and vector.distance(pos, celestial_spire.worldspawn) <= 12) then return end --worldspawn is neutral
+    local radius = math.hypot(pos.x, pos.z)
+    if pos.y >= 0 and pos.y < 100 and radius > 32 then return "cloudlands" end
+    if pos.y > 47 and radius <= 16 then return "spire" end
+end
+
 core.register_globalstep(function(delta)
     local bosses = {}
     for _, object in pairs(core.object_refs) do
@@ -48,11 +61,13 @@ core.register_globalstep(function(delta)
     for _, player in ipairs(core.get_connected_players()) do
         local meta = player:get_meta()
         local pos = player:get_pos()
-        if not meta:get("intro_music") and (pos.y >= 30 or vector.distance(pos, celestial_spire.worldspawn) > 12)
-        and (core.registered_nodes[core.get_node(pos+down).name].walkable or core.registered_nodes[core.get_node(pos+2*down).name].walkable) then
-            meta:set_string("intro_music", "done")
-            core.sound_play("Look-out-upon-the-world", {to_player=player:get_player_name()})
-            set_title(player, "Cloudlands")
+        local area = get_area(pos)
+        if area and area_data[player] ~= area and title_music[area]
+        and (core.registered_nodes[core.get_node(pos+down).name].walkable
+        or core.registered_nodes[core.get_node(pos+2*down).name].walkable) then
+            area_data[player] = area
+            core.sound_play(title_music[area][2], {to_player=player:get_player_name()})
+            set_title(player, title_music[area][1])
         end
         for _, boss in ipairs(bosses) do
             if vector.distance(boss[1], pos) <= 128 then
