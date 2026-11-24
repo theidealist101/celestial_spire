@@ -54,13 +54,21 @@ function celestial_spire.register_monolith(mob, time, actual_mob)
                     if mob_count >= 4 then return end
                 end
             end
+            if actual_mob then for x = pos.x-4, pos.x+4 do for y = pos.y-4, pos.y+4 do for z = pos.z-4, pos.z+4 do
+                --mob_count = mob_count-1
+                if core.get_node(vector.new(x, y, z)).name == mob.."_monolith" then
+                    mob_count = mob_count+2
+                    if mob_count >= 4 then return end
+                end
+            end end end end
+            local second_spawn = actual_mob
             if do_spawn then for _ = 1, 16 do
                 local spawnpos = pos+vector.new(math.random(-4, 4), 0, math.random(-4, 4))
                 local height = mobkit.get_terrain_height(spawnpos, 4)
                 if height then
                     spawnpos.y = height
                     core.add_entity(spawnpos, actual_mob or mob)
-                    return
+                    if second_spawn then second_spawn = false else return end
                 end
             end end
         end
@@ -81,8 +89,13 @@ celestial_spire.register_spire_loot("cs_mobs:revenant_monolith")
 celestial_spire.register_monolith("cs_mobs:mimic", 5, "cs_mobs:mimic_monolith_mimic_inactive")
 celestial_spire.register_mimic("cs_mobs:mimic_monolith", {
     on_death = function (self)
-        celestial_spire.do_crate_drop(self.object:get_pos(), true)
+        core.add_item(self.object:get_pos(), "cs_mobs:goldcoin_mimic")
     end
 }, "cs_mobs:mimic_monolith")
---celestial_spire.register_spire_loot("cs_mobs:mimic_monolith")
---unfortunately this is too broken in its current state
+celestial_spire.register_spire_loot("cs_mobs:mimic_monolith")
+
+core.register_craftitem("cs_mobs:goldcoin_mimic", {
+    description = "Gold Coin Mimic\n"..core.colorize("#cccccc", "Cannot be traded with merchants"),
+    inventory_image = "cs_core_goldcoin.png^[multiply:#ffe0c0",
+    stack_max = 9999
+})

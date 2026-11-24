@@ -168,7 +168,7 @@ function celestial_spire.register_mimic(nodename, defs, actual_name)
     if actual_name then core.register_node(":"..actual_name, nodedefs)
     else actual_name = nodename; core.register_node(actual_name, nodedefs) end
     local colbox = nodedefs.collision_box and nodedefs.collision_box.fixed or {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}
-    core.register_entity(nodename.."_active", {
+    core.register_entity(actual_name.."_active", {
         initial_properties = {
             physical = true, --nodedefs.walkable,
             collide_with_objects = false,
