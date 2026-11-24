@@ -5,7 +5,7 @@ core.register_entity("cs_mobs:revenant_bomb", {
         visual = "mesh",
         visual_size = {x=20, y=20, z=20},
         mesh = "spirit_bomb.obj",
-        textures = {"spirit_bomb.png^[opacity:200"},
+        textures = {"spirit_bomb.png"},
         use_texture_alpha = true,
         glow = 14,
         collisionbox = {-0.375, -0.375, -0.375, 0.375, 0.375, 0.375},
@@ -138,9 +138,11 @@ local function hq_yeet(self, priority, target)
 end
 
 local function hq_hunt(self, priority, target)
+    local time = 5
     local function func()
         update_ground(self)
         if not mobkit.is_alive(target) then return true end
+        time = time-self.dtime
         local pos = self.object:get_pos()
         local tpos = target:get_pos()
         local dir = vector.direction(tpos, pos)
@@ -148,7 +150,7 @@ local function hq_hunt(self, priority, target)
         if dist > self.view_range then return true end
         local dest = vector.normalize(vector.new(dir.x, 0, dir.z))*8+vector.new(0, 6, 0)
         local aim = dest+tpos-pos
-        if vector.length(aim) <= 2 then
+        if time <= 0 or vector.length(aim) <= 2 then
             hq_yeet(self, priority+1, target)
             return true
         end
@@ -175,7 +177,7 @@ core.register_entity("cs_mobs:revenant", {
     },
     timeout = 300,
     buoyancy = 1,
-    max_hp = 40,
+    max_hp = 30,
     max_speed = 6,
     jump_height = 2,
     gravity = 0,

@@ -56,6 +56,7 @@ core.register_node("cs_mobs:dagger", {
 })
 
 celestial_spire.register_crate_drop("cs_mobs:dagger 2")
+celestial_spire.register_crate_drop("cs_mobs:dagger 2", 2, true)
 
 core.register_globalstep(function(delta)
     for _, player in ipairs(core.get_connected_players()) do
@@ -155,7 +156,7 @@ core.register_node("cs_mobs:spirit_bomb", {
     description = "Spirit Bomb\n"..core.colorize("#cccccc", "Explodes dealing 22 damage"),
     drawtype = "mesh",
     mesh = "spirit_bomb.obj",
-    tiles = {"spirit_bomb.png^[opacity:200"},
+    tiles = {"spirit_bomb.png"},
     visual_scale = 2,
     wield_scale = vector.new(2, 2, 2),
     inventory_image = "cs_mobs_spirit_bomb.png",

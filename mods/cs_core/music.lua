@@ -11,7 +11,6 @@ local down = vector.new(0, -1, 0)
 local music_data = {}
 local music_handles = {}
 local title_data = {}
-local area_data = {}
 
 local function set_music(player, music)
     if music_data[player] and music and music_data[player][1] == music[1] then return end
@@ -62,10 +61,10 @@ core.register_globalstep(function(delta)
         local meta = player:get_meta()
         local pos = player:get_pos()
         local area = get_area(pos)
-        if area and area_data[player] ~= area and title_music[area]
+        if area and meta:get_string("area") ~= area and title_music[area]
         and (core.registered_nodes[core.get_node(pos+down).name].walkable
         or core.registered_nodes[core.get_node(pos+2*down).name].walkable) then
-            area_data[player] = area
+            meta:set_string("area", area)
             core.sound_play(title_music[area][2], {to_player=player:get_player_name()})
             set_title(player, title_music[area][1])
         end

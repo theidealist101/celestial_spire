@@ -167,6 +167,7 @@ core.register_craftitem("cs_mobs:chicken", {
 })
 
 --celestial_spire.register_crate_drop("cs_mobs:chicken", 0.3)
+celestial_spire.register_crate_drop("cs_mobs:chicken", 1, true)
 
 core.register_craftitem("cs_mobs:somethingburger", {
     description = "Something Burger\n"..core.colorize("#cccccc", "Heals 24 HP"),

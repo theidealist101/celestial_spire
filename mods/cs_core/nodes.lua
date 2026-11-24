@@ -501,6 +501,20 @@ register_chest("cs_core:royal_chest", {
     end
 })
 
+register_chest("cs_core:chest", {
+    description = "Chest",
+    tile = "chest.png",
+    on_rightclick = function (pos, _, player)
+        local meta = core.get_meta(pos)
+        local name = player:get_player_name()
+        if not meta:get(name) then
+            meta:set_string(name, "yes")
+            player:get_inventory():add_item("main", "cs_core:ambrosia")
+            return true
+        end
+    end
+})
+
 core.register_craftitem("cs_core:tofu", {
     description = "Tofu\n"..core.colorize("#cccccc", "Heals 4 HP"),
     inventory_image = "cs_core_tofu.png",
@@ -520,7 +534,7 @@ core.register_craftitem("cs_core:apple", {
     inventory_image = "cs_core_apple.png",
     stack_max = 9999,
     on_use = function (itemstack, user, pointed)
-        core.do_item_eat(math.random(-4, 6)*2, nil, itemstack, user, pointed)
+        return core.do_item_eat(math.random(-4, 6)*2, nil, itemstack, user, pointed)
     end
 })
 
@@ -528,6 +542,7 @@ celestial_spire.register_crate_drop("cs_core:tofu", 2)
 celestial_spire.register_crate_drop("cs_core:nothingburger", 0.5)
 celestial_spire.register_crate_drop("cs_core:apple", 0.3)
 celestial_spire.register_crate_drop("cs_core:nothingburger", 1, true)
+celestial_spire.register_crate_drop("cs_core:apple_real", 0.5, true)
 
 core.register_node("cs_core:lantern", {
     description = "Lantern",

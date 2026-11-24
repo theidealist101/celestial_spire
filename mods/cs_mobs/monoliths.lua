@@ -95,7 +95,7 @@ celestial_spire.register_mimic("cs_mobs:mimic_monolith", {
 celestial_spire.register_spire_loot("cs_mobs:mimic_monolith")
 
 core.register_craftitem("cs_mobs:goldcoin_mimic", {
-    description = "Gold Coin Mimic\n"..core.colorize("#cccccc", "Cannot be traded with merchants"),
+    description = "Gold Coin Mimic\n"..core.colorize("#cccccc", "Dropped by mimic monolith mimic monolith mimics\nCannot be traded with merchants"),
     inventory_image = "cs_core_goldcoin.png^[multiply:#ffe0c0",
     stack_max = 9999
 })
