@@ -8,6 +8,7 @@ local CLOUDLANDS_SCALE = 0.005
 local CLOUDLANDS_NOISE_SCALE = 10
 local CLOUDLANDS_NOISE_OFFSET = -1.5
 local ISLANDS = 30
+local ISLANDS_CHESTS = 6
 local ISLANDS_NOISE_SCALE = 6
 local ISLANDS_NOISE_OFFSET = 0
 local PARTHENON_PILLAR_HEIGHT = 30
@@ -247,6 +248,7 @@ local harpy_throne_rot = ({"90", "0", "270", "180"})[
 ]
 
 -- The ruins next to the Spire where the speargun is found
+
 local speargun_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*60), 10)
 aer_ruins[vector.new(speargun_ruins.x, CLOUDLANDS_END, speargun_ruins.y)] = "speargun_ruins"
 islands[speargun_ruins] = {radius=10, unradius=0.1}
@@ -277,8 +279,9 @@ local function new_island_pos(minr, maxr)
     return pos
 end
 
-for _ = 1, ISLANDS do
-    local pos = new_island_pos(80, 500)
+local chests_left = ISLANDS_CHESTS
+for i = 1, ISLANDS do
+    local pos = new_island_pos(80, chests_left > 0 and 300 or 500)
     if pos then
         local radius = rand:next(5, 15)
         local defs = {
@@ -287,6 +290,10 @@ for _ = 1, ISLANDS do
             campfire = pos+vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*rand:next(0, radius*0.5))
         }
         islands[pos] = defs
+        if chests_left > 0 then
+            aer_ruins[vector.new(pos.x, CLOUDLANDS_END-1, pos.y)] = "chest_ruins"
+            chests_left = chests_left-1
+        end
     end
 end
 

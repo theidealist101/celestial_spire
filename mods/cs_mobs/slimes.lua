@@ -232,7 +232,7 @@ celestial_spire.register_spawn({
     spawntype = "spire",
     entity = "cs_mobs:goldpile_mimic_inactive",
     spawn_on = "cs_core:spire_bricks",
-    weight = 0.5,
+    weight = 0.8,
     min_height = 45
 })
 
@@ -245,11 +245,19 @@ celestial_spire.register_mimic("cs_core:craftinator", {
     end
 })
 
-celestial_spire.register_mimic("cs_core:nest_chest", {
+celestial_spire.register_mimic("cs_core:chest", {
     on_death = function (self)
-        celestial_spire.do_crate_drop(self.object:get_pos(), true)
+        core.add_item(self.object:get_pos(), "cs_abilities:ambrosia")
     end
 })
 
+celestial_spire.register_spawn({
+    spawntype = "spire",
+    entity = "cs_mobs:chest_mimic_inactive",
+    spawn_on = "cs_core:spire_bricks",
+    weight = 0.1,
+    min_height = 200
+})
+
 celestial_spire.register_spire_loot("cs_mobs:craftinator_mimic")
-celestial_spire.register_spire_loot("cs_mobs:nest_chest_mimic")
+celestial_spire.register_spire_loot("cs_mobs:chest_mimic")

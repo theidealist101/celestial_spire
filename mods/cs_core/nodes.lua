@@ -472,6 +472,7 @@ local function register_chest(name, defs)
         paramtype2 = "4dir",
         sounds = sounds.node_sound_wood_defaults(),
         groups = {choppy=1, not_in_creative_inventory=1},
+        drop = name,
         infotext = "Collect gear from chest",
         on_rightclick = function(pos, node, player, ...)
             defs.on_rightclick(pos, node, player, ...)
@@ -509,7 +510,7 @@ register_chest("cs_core:chest", {
         local name = player:get_player_name()
         if not meta:get(name) then
             meta:set_string(name, "yes")
-            player:get_inventory():add_item("main", "cs_core:ambrosia")
+            player:get_inventory():add_item("main", "cs_abilities:ambrosia")
             return true
         end
     end
@@ -677,7 +678,7 @@ core.register_decoration({
     param2_max = 32
 })
 
-local spire_loot_weights = 50
+local spire_loot_weights = 40
 local registered_spire_loot = {["cs_core:spire_air"]=spire_loot_weights}
 
 function celestial_spire.register_spire_loot(node, weight)

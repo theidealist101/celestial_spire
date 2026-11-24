@@ -82,7 +82,7 @@ celestial_spire.register_monolith("cs_mobs:chaos_vortex")
 celestial_spire.register_monolith("cs_mobs:revenant", 10)
 
 celestial_spire.register_spire_loot("cs_mobs:hewling_monolith", 3)
-celestial_spire.register_spire_loot("cs_mobs:chaos_vortex_monolith", 2)
+celestial_spire.register_spire_loot("cs_mobs:chaos_vortex_monolith")
 celestial_spire.register_spire_loot("cs_mobs:revenant_monolith")
 
 --monolith mimic monolith mimic monolith
