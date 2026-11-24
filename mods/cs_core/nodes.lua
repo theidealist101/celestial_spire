@@ -693,5 +693,5 @@ core.register_abm({
     end
 })
 
-celestial_spire.register_spire_loot("cs_core:craftinator", 2)
-celestial_spire.register_spire_loot("cs_core:campfire", 3)
+celestial_spire.register_spire_loot("cs_core:craftinator", 3)
+celestial_spire.register_spire_loot("cs_core:campfire", 5)

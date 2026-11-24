@@ -219,7 +219,7 @@ core.register_entity("cs_mobs:chaos_vortex", {
     attack = {range=0.5, damage_groups={fleshy=2}},
     armor_groups = {fleshy=100},
     animations = {stand={}, aggro={}, attack={loop=false}},
-    drop = {"cs_mobs:volt_orb"}
+    drop = {{"cs_mobs:volt_orb", 0.2}}
 })
 
 celestial_spire.register_spawn({

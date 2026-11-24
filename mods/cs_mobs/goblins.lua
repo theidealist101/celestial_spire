@@ -109,7 +109,7 @@ core.register_entity("cs_mobs:hewling", {
     },
     timeout = 300,
     buoyancy = 0.5,
-    max_hp = 20,
+    max_hp = 10,
     max_speed = 10,
     jump_height = 2,
     view_range = 32,

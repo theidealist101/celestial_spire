@@ -22,8 +22,9 @@ core.register_entity("cs_mobs:revenant_bomb", {
                     local damage = math.ceil(self.radius*self.radius*0.3)*2
                     for object in core.objects_inside_radius(pos, self.radius) do
                         local entity = object:get_luaentity()
-                        if object ~= self.object and object ~= self.source and (not entity
-                        or entity.name ~= "__builtin:item" and entity.name ~= "cs_abilities:aerwings") then
+                        if object ~= self.object and object ~= self.source and (not entity or entity.name ~= "__builtin:item"
+                        and entity.name ~= "cs_abilities:aerwings" and entity.name ~= "cs_mobs:revenant_bomb"
+                        and (self.source:is_player() or entity.name ~= "cs_mobs:revenant")) then
                             object:punch(self.object, nil, {damage_groups={fleshy=damage}}, vector.direction(pos, object:get_pos()))
                         end
                     end
@@ -213,5 +214,5 @@ celestial_spire.register_spawn({
     entity = "cs_mobs:revenant",
     spawn_on = "cs_core:spire_bricks",
     weight = 0.5,
-    min_height = 300
+    min_height = 200
 })

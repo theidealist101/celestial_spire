@@ -90,12 +90,20 @@ core.register_globalstep(function(delta)
     end
 end)
 
-local function orb_use(itemstack, player, pointed)
-    if pointed.type == "object" and mobkit.is_alive(pointed.ref) then
-        pointed.ref:punch(player, nil, {damage_groups={fleshy=2}})
-        celestial_spire.stun(pointed.ref, 2)
-        itemstack:take_item()
-        return itemstack
+local function orb_use(rightclick)
+    return function(itemstack, player, pointed)
+        if rightclick and pointed and pointed.type == "node" then
+            local on_rightclick = core.registered_nodes[core.get_node(pointed.under).name].on_rightclick
+            if on_rightclick then
+                return on_rightclick(pointed.under, core.get_node(pointed.under), player, itemstack, pointed)
+            end
+        end
+        if pointed.type == "object" and mobkit.is_alive(pointed.ref) then
+            pointed.ref:punch(player, nil, {damage_groups={fleshy=2}})
+            celestial_spire.stun(pointed.ref, 2)
+            itemstack:take_item()
+            return itemstack
+        end
     end
 end
 
@@ -108,9 +116,9 @@ core.register_node("cs_mobs:volt_orb", {
     inventory_image = "cs_mobs_volt_orb.png",
     node_placement_prediction = "",
     stack_max = 9999,
-    on_use = orb_use,
-    on_place = orb_use,
-    on_secondary_use = orb_use
+    on_use = orb_use(),
+    on_place = orb_use(true),
+    on_secondary_use = orb_use()
 })
 
 celestial_spire.register_crate_drop("cs_mobs:volt_orb", 1, true)
