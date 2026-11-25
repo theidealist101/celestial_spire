@@ -52,8 +52,8 @@ function core.register_entity(name, defs)
     local old_punch = defs.on_punch
     defs.on_punch = function (self, puncher, ...)
         if self.hp and self.hp <= 0 then return end
-        local out = old_punch(self, puncher, ...)
-        celestial_spire.vitals(self, puncher)
+        local out = old_punch and old_punch(self, puncher, ...)
+        if self.hp then celestial_spire.vitals(self, puncher) end
         return out
     end
     if not defs.bestiary then

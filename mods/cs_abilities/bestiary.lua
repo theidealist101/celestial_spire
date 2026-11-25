@@ -10,8 +10,13 @@ end
 
 function celestial_spire.record_entry(player, title, n)
     n = n or 1
+    if not player:is_player() then
+        player = player:get_luaentity()
+        if player.name == "cs_mobs:dagger_thrown" or player.name == "cs_mobs:revenant_bomb" then player = player.source
+        elseif player.name == "cs_mobs:gunspear" then player = player.conveyor:get_children()[1] end
+        if player.name or not player:is_player() then return end
+    end
     local meta = player:get_meta()
     local count = meta:get_int("bestiary_count_"..title)+n
     meta:set_int("bestiary_count_"..title, count)
-    core.chat_send_all(title.." "..count)
 end

@@ -350,6 +350,62 @@ core.register_node("cs_core:queen_tablet", {
     end
 })
 
+local lore_tablet_text = {
+    [[Urgent despatch from the royal treasurer to the Queen.
+This morning at the second hour our entire stock of tridents was discovered missing.
+Decurion Espere, a gravid buck, has also abandoned their post by night; whether to track the thief or thieving themselves, we know not.
+Only three healthy individuals remain here, we do not have the resources to hunt them down.
+Requesting more manpower or alternative instructions.]],
+    [[Observation 435-25-11-MM26
+Maelstrom radius increased by 45.14cm since yesterday.
+A fine, dark green filament can now be seen stretching through the centre perpendicular to the plane of the clouds.
+Unable to approach due to unknown toxic gas emanating from it, so exact dimensions and composition are unknown.
+Appears roughly 5mm in diameter, composed of a solid fleshy substance.
+Further observation necessary to ascertain rate of growth.]],
+    [[...after all, some of the people they've taken already must have known how to work the clouds into solid brick.
+Why should it be any surprise that they're using our own materials against us now?
+I can't go near the airjump shrine any more with all the goblins spewing out of the place.
+Wish someone could get close enough to...]],
+    [[I AM STRATUS
+STRATUS LIKE YOU
+COME IF WANT WEAPON
+COME TO STRATUS
+STRATUS PROTECT YOU
+YOU PROTECT STRATUS]],
+    [[It's coming for everyone. None of us can escape.
+I saw my own partner unminded, taken by the blight.
+There's no point in going on any more.
+I hope something of our people survives, but for me, this is the end.]]
+}
+
+core.register_node("cs_core:lore_tablet", {
+    description = "Lore Tablet",
+    drawtype = "nodebox",
+    node_box = {type="fixed", fixed={-0.375, -0.5, -0.25, 0.375, 0.5, 0.25}},
+    tiles = {"cs_core_aer_tablet_top.png", "cs_core_aer_tablet_top.png", "cs_core_aer_tablet_side.png",
+        "cs_core_aer_tablet_side.png", "cs_core_aer_tablet.png", "cs_core_aer_tablet.png"},
+    paramtype = "light",
+    sunlight_propagates = true,
+    paramtype2 = "4dir",
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1},
+    infotext = "Read tablet",
+    on_rightclick = function (pos, _, player)
+        core.chat_send_player(player:get_player_name(), core.colorize("#ffff00", lore_tablet_text[PcgRandom(pos.y*4+pos.x*2+pos.z):next(1, #lore_tablet_text)]))
+    end
+})
+
+core.register_decoration({
+    deco_type = "simple",
+    place_on = "cs_core:grass",
+    sidelen = 8,
+    fill_ratio = 0.0002,
+    y_min = 0,
+    y_max = 32,
+    decoration = "cs_core:lore_tablet",
+    flags = "all_floors, force_placement"
+})
+
 -- why the fuck did I put so much effort into a stupid gag
 
 core.register_node("cs_core:silly_obsidian", {

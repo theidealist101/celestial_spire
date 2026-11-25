@@ -81,6 +81,17 @@ celestial_spire.register_monolith("cs_mobs:hewling")
 celestial_spire.register_monolith("cs_mobs:chaos_vortex")
 celestial_spire.register_monolith("cs_mobs:revenant", 10)
 
+core.register_decoration({
+    deco_type = "simple",
+    place_on = "cs_core:grass",
+    sidelen = 8,
+    fill_ratio = 0.0005,
+    y_min = 0,
+    y_max = 32,
+    decoration = "cs_mobs:goblin_monolith",
+    flags = "all_floors, force_placement"
+})
+
 celestial_spire.register_spire_loot("cs_mobs:hewling_monolith", 3)
 celestial_spire.register_spire_loot("cs_mobs:chaos_vortex_monolith")
 celestial_spire.register_spire_loot("cs_mobs:revenant_monolith")
