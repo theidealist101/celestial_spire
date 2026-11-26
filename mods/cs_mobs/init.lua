@@ -166,7 +166,7 @@ end
 
 local spawntypes = {
     cloudlands = function (delta) return mobkit.get_spawn_pos_abr(delta, 0.2, math.random(64, 128), 1, 0.2) end,
-    spire = function (delta) return get_spire_spawn_pos(delta, 0.2, math.random(64, 128), 0.2) end
+    spire = function (delta) return get_spire_spawn_pos(delta, 0.2, math.random(64, 128), 0.3) end
 }
 
 celestial_spire.registered_spawns = {}

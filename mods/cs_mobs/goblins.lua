@@ -129,7 +129,19 @@ core.register_entity("cs_mobs:hewling", {
     max_speed = 10,
     jump_height = 2,
     view_range = 32,
-    on_activate = mobkit.actfunc,
+    on_activate = function (self, ...)
+        mobkit.actfunc(self, ...)
+        local variant = mobkit.recall(self, "variant") or math.random() < 0.2 and 1 or 0
+        mobkit.remember(self, "variant", variant)
+        if variant == 1 then
+            self.object:set_properties({mesh="hewling2.gltf", textures={"hewling.png", "sirrus.png"}})
+            self.attack = table.copy(self.attack)
+            self.attack.damage_groups.fleshy = 10
+            if self.hp == 10 then self.hp = 20 end
+            self.max_hp = 20
+            self.drop = {"cs_core:heart 4", "cs_mobs:dagger"}
+        end
+    end,
     on_step = mobkit.stepfunc,
     get_staticdata = mobkit.statfunc,
     logic = goblin_logic,

@@ -78,9 +78,11 @@ core.register_entity("cs_mobs:polyp", {
     gravity = 0,
     view_range = 32,
     on_activate = function (self, staticdata, ...)
+        local pos = self.object:get_pos()
         mobkit.actfunc(self, staticdata, ...)
         mobkit.animate(self, "stand")
-        add_polyp(self.object:get_pos())
+        --if despawned by mobkit.actfunc, the object will have been removed and we need to remove its entry too
+        if self.object:get_pos() then add_polyp(pos) else remove_polyp(pos) end
     end,
     on_step = mobkit.stepfunc,
     get_staticdata = mobkit.statfunc,
@@ -187,7 +189,7 @@ celestial_spire.register_spawn({
     min_height = 100,
     spawntype = function (delta)
         delta = math.min(delta, 0.1)
-        local interval = 1
+        local interval = 0.5
         local players = core.get_connected_players()
         if #valid_spawns <= 0 or math.random() >= delta*#players/interval then return end
         local pos = valid_spawns[math.random(#valid_spawns)]
