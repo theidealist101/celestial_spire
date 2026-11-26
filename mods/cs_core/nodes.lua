@@ -691,7 +691,7 @@ core.register_craftitem("cs_core:goldcoin", {
     stack_max = 9999
 })
 
-celestial_spire.register_crate_drop("cs_core:goldcoin 20", 1, true)
+celestial_spire.register_crate_drop("cs_core:goldcoin 20", 0.5, true)
 
 core.register_node("cs_core:goldpile", {
     description = "Gold",
@@ -728,6 +728,7 @@ core.register_decoration({
     y_max = 1000,
     spawn_by = "cs_core:spire_air",
     check_offset = 0,
+    num_spawn_by = 2,
     flags = "all_floors, force_placement",
     decoration = "cs_core:goldpile",
     param2 = 1,

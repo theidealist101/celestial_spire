@@ -1,0 +1,313 @@
+local function hq_idle(self, priority, time)
+    local function func()
+        time = time-self.dtime
+        if time <= 0 then return true end
+        if mobkit.is_queue_empty_low(self) then
+            mobkit.lq_idle(self, 1)
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+local up = vector.new(0, 1, 0)
+
+local function hq_attack(self, priority)
+    local time = math.random(3, 5)
+    local function func()
+        local atime = math.floor(time)
+        time = time-self.dtime
+        if time <= 0 then return true end
+        if math.floor(time) ~= atime then
+            local rot = self.object:get_rotation()
+            local bomb = core.add_entity(self.object:get_pos()+mobkit.rot_to_dir(rot)*2, "cs_mobs:polyp_bomb")
+            if bomb then
+                local dir = vector2.random_direction()
+                bomb:set_velocity(10*vector.normalize(vector.rotate(vector.new(dir.x, dir.y, 1), rot)+up*0.5))
+            end
+        end
+        if mobkit.is_queue_empty_low(self) then
+            mobkit.lq_idle(self, 1)
+        end
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+local storage = core.get_mod_storage()
+local polyps = core.deserialize(storage:get_string("polyps")) or {}
+
+local function add_polyp(pos)
+    pos = core.serialize(pos)
+    if table.indexof(polyps, pos) <= 0 then
+        table.insert(polyps, pos)
+        storage:set_string("polyps", core.serialize(polyps))
+    end
+end
+
+local function remove_polyp(pos)
+    pos = core.serialize(pos)
+    local index = table.indexof(polyps, pos)
+    if index > 0 then
+        table.remove(polyps, index)
+        storage:set_string("polyps", core.serialize(polyps))
+    end
+end
+
+local function polyp_in_range(pos, radius)
+    for _, p in ipairs(polyps) do
+        if vector.distance(core.deserialize(p), pos) <= radius then return true end
+    end
+end
+
+core.register_entity("cs_mobs:polyp", {
+    initial_properties = {
+        physical = false,
+        collide_with_objects = false,
+        visual = "mesh",
+        visual_size = {x=40, y=40, z=40},
+        mesh = "polyp.gltf",
+        textures = {"cs_mobs_tumour256.png^([fill:256x256:#ff0000^polyp256.png^[makealpha:255,255,255)^[makealpha:255,0,0"},
+        use_texture_alpha = true,
+        collisionbox = {-2.5, -2.5, -2, 2.5, 2.5, 2},
+        selectionbox = {-2.5, -2.5, -2, 2.5, 2.5, 2}
+    },
+    timeout = 1500,
+    buoyancy = 1,
+    max_hp = 100,
+    max_speed = 0,
+    jump_height = 0,
+    gravity = 0,
+    view_range = 32,
+    on_activate = function (self, staticdata, ...)
+        mobkit.actfunc(self, staticdata, ...)
+        mobkit.animate(self, "stand")
+        add_polyp(self.object:get_pos())
+    end,
+    on_step = mobkit.stepfunc,
+    get_staticdata = mobkit.statfunc,
+    logic = function (self)
+        self.object:set_velocity(vector.zero())
+        local properties = self.object:get_properties()
+        local pos = self.object:get_pos()
+        for object in core.objects_inside_radius(pos, 16) do
+            local entity = object:get_luaentity()
+            if not entity or entity.hp and entity.name ~= "cs_mobs:polyp" then
+                local box = table.copy(properties.collisionbox)
+                local pbox = object:get_properties().collisionbox or {-0.3, 0, -0.3, 0.3, 1.7, 0.3}
+                for i = 1, 3 do box[i] = box[i]-pbox[i+3] end
+                for i = 4, 6 do box[i] = box[i]+pbox[i-3] end
+                if mobkit.is_pos_in_box(object:get_pos(), pos, box) then
+                    object:punch(self.object, nil, self.attack)
+                end
+            end
+        end
+        if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
+        local attack_time = mobkit.recall(self, "attack_time") or 10
+        if mobkit.is_queue_empty_high(self) then
+            if attack_time <= 0 then
+                attack_time = math.random(10, 20)
+                for object in core.objects_inside_radius(pos, self.view_range) do
+                    if object:is_player() then
+                        hq_attack(self, 10)
+                        break
+                    end
+                end
+            else
+                hq_idle(self, 0, attack_time)
+            end
+        end
+        mobkit.remember(self, "attack_time", attack_time-1)
+    end,
+    on_punch = function (self, source, _, toolcaps, dir)
+        if not mobkit.is_alive(self) then return end
+        mobkit.hurt(self, toolcaps.damage_groups.fleshy or 1)
+    end,
+    on_death = function (self)
+        remove_polyp(self.object:get_pos())
+    end,
+    die = function (self)
+        local pos = self.object:get_pos()
+        local box = self.object:get_properties().collisionbox
+        for _ = 1, 30 do
+            local dir = vector.random_in_area(vector.new(box[1], box[2], box[3]), vector.new(box[4], box[5], box[6]))
+            local gore = core.add_entity(pos+dir, "cs_mobs:polyp_gore")
+            if gore then gore:set_velocity(dir) end
+        end
+        self.object:remove()
+    end,
+    attack = {range=3, damage_groups={fleshy=10}},
+    armor_groups = {fleshy=100},
+    animations = {stand={}, attack={}, yeet={loop=false}},
+    drop = {"cs_core:heart 10"}
+})
+
+local dirs = {
+    vector.new(1, 0, 0), vector.new(-1, 0, 0),
+    vector.new(0, 1, 0), vector.new(0, -1, 0),
+    vector.new(0, 0, 1), vector.new(0, 0, -1)
+}
+
+local function spawn_rot(pos)
+    if math.hypot(pos.x, pos.z) >= 17 then return end
+    for _, dir in ipairs(dirs) do
+        if core.get_node(pos-dir).name == "cs_core:spire_bricks"
+        and core.get_node(pos+3*dir).name == "cs_core:spire_air" then
+            for _, d in ipairs(dirs) do
+                if core.get_node(pos+dir+d).name ~= "cs_core:spire_air" then goto continue end
+            end
+            return mobkit.dir_to_rot(dir)
+        end
+        ::continue::
+    end
+end
+
+local valid_spawns = {}
+local spawn_rots = {}
+
+core.register_abm({
+    nodenames = {"cs_core:spire_air"},
+    neighbors = {"cs_core:spire_bricks"},
+    interval = 10,
+    chance = 10,
+    min_y = 100,
+    max_y = 500,
+    action = function (pos)
+        local rot = spawn_rot(pos)
+        if rot then
+            table.insert(valid_spawns, pos)
+            spawn_rots[pos] = rot
+        elseif spawn_rots[pos] then
+            table.remove(valid_spawns, table.indexof(valid_spawns, pos))
+            spawn_rots[pos] = nil
+        end
+    end
+})
+
+celestial_spire.register_spawn({
+    entity = "cs_mobs:polyp",
+    min_height = 100,
+    spawntype = function (delta)
+        delta = math.min(delta, 0.1)
+        local interval = 1
+        local players = core.get_connected_players()
+        if #valid_spawns <= 0 or math.random() >= delta*#players/interval then return end
+        local pos = valid_spawns[math.random(#valid_spawns)]
+        if not core.get_node_or_nil(pos) or polyp_in_range(pos, 64) then return end
+        for object in core.objects_inside_radius(pos, 64) do if object then
+            local entity = object:get_luaentity()
+            if object:is_player() or entity and entity.name == "cs_mobs:polyp" then if entity then core.chat_send_all(entity.name) end return end
+        end end
+        return pos, spawn_rots[pos]
+    end
+})
+
+celestial_spire.register_entry({
+    title = "Polyp",
+    area = "Found throughout the Spire, except near the bottom",
+    description = [[The vilest of the tower's creations. Grotesque fleshy tumours, spewing out raw blight, always straining to devour whatever comes near, striving in vain to satisfy an insatiable hunger.
+
+The bricks of the Spire seem to be made of the same substance. Are the polyps part of it, or is it itself an immense polyp?]],
+    count = 10
+})
+
+core.register_entity("cs_mobs:polyp_gore", {
+    initial_properties = {
+        physical = true,
+        collide_with_objects = false,
+        visual = "cube",
+        textures = {"cs_mobs_tumour.png", "cs_mobs_tumour.png", "cs_mobs_tumour.png",
+            "cs_mobs_tumour.png", "cs_mobs_tumour.png", "cs_mobs_tumour.png"},
+        static_save = false,
+    },
+    time = 5,
+    gravity = vector.new(0, -20, 0),
+    on_activate = function (self)
+        self.time = math.random(50, 100)*0.1
+        self.rotspeed = vector.dir_to_rotation(vector.random_direction())*2
+    end,
+    on_step = function (self, delta, moveresult)
+        if moveresult and moveresult.touching_ground then
+            self.rotspeed = vector.zero()
+            self.object:set_velocity(vector.zero())
+        end
+        self.object:set_velocity(self.object:get_velocity()+self.gravity*delta)
+        self.object:set_rotation(self.object:get_rotation()+self.rotspeed*delta)
+        self.time = self.time-delta
+        if self.time <= 0 then self.object:remove() end
+    end
+})
+
+core.register_entity("cs_mobs:polyp_bomb", {
+    initial_properties = {
+        physical = true,
+        collide_with_objects = true,
+        visual = "mesh",
+        visual_size = {x=20, y=20, z=20},
+        mesh = "spirit_bomb.obj",
+        textures = {"polyp_bomb.png"},
+        glow = 7,
+        collisionbox = {-0.375, -0.375, -0.375, 0.375, 0.375, 0.375},
+        selectionbox = {-0.375, -0.375, -0.375, 0.375, 0.375, 0.375}
+    },
+    gravity = vector.new(0, -10, 0),
+    radius = vector.new(5, 3, 5),
+    time = 5,
+    active = false,
+    on_activate = function (self, staticdata)
+        if staticdata then self.time = tonumber(staticdata) end
+    end,
+    get_staticdata = function (self)
+        return tostring(self.time)
+    end,
+    on_step = function (self, delta, moveresult)
+        local pos = self.object:get_pos()
+        self.time = self.time-delta
+        if self.time <= -10 then self.object:remove(); return
+        elseif self.time <= 0 and not self.active then
+            self.active = true
+            self.object:set_properties({textures={"blank.png"}})
+            local r = self.radius
+            core.add_particlespawner({
+                pos = {min=pos-r, max=pos+r},
+                vel = {min=vector.new(-1, -1, -1), max=vector.new(1, 0, 1)},
+                acc = vector.new(0, 1, 0),
+                exptime = {min=1, max=2},
+                amount = 4*(self.time+10)*(8*r.x*r.y*r.z),
+                time = self.time+10,
+                texture = "cs_mobs_polyp_particle.png",
+                animation = {type="sheet_2d", frames_w=2, frames_h=2, frame_length=0.2},
+                glow = 7,
+                size = 2,
+                collisiondetection = true,
+                collision_removal = true
+            })
+        end
+        local factor = math.min(math.max(self.time*0.5, 0), 1)
+        factor = 1+(factor-1)^5
+        self.object:set_velocity((self.object:get_velocity()+self.gravity*delta)*factor)
+        for _, col in ipairs(moveresult.collisions) do
+            if col.type == "node" then
+                local vel = col.old_velocity
+                vel[col.axis] = -0.8*vel[col.axis]
+                self.object:set_velocity(vel*0.7)
+            end
+        end
+        if self.active then
+            for object in core.objects_inside_radius(pos, 16) do
+                local entity = object:get_luaentity()
+                if not entity or entity.hp and entity.name ~= "cs_mobs:polyp" then
+                    local opos = object:get_pos()
+                    if vector.in_area(opos, pos-self.radius, pos+self.radius)
+                    or vector.in_area(opos+up*1.5, pos-self.radius, pos+self.radius) then
+                        object:punch(self.object, nil, {damage_groups={fleshy=2}}, vector.zero())
+                    end
+                end
+            end
+        end
+    end,
+    on_punch = function (self, _, _, _, dir)
+        if dir and not self.active then
+            self.object:set_velocity(5*vector.normalize(dir))
+        end
+    end,
+    stun_immune = true
+})

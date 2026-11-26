@@ -272,7 +272,7 @@ celestial_spire.register_spawn({
     spawntype = "spire",
     entity = "cs_mobs:chest_mimic_inactive",
     spawn_on = "cs_core:spire_bricks",
-    weight = 0.1,
+    weight = 0.05,
     min_height = 200
 })
 

@@ -182,6 +182,11 @@ function celestial_spire.register_spawn(defs)
     defs.max_height = defs.max_height or 100000
     defs.spawntype = defs.spawntype or "cloudlands"
     table.insert(celestial_spire.registered_spawns, defs)
+    if type(defs.spawntype) == "function" then
+        local id = #spawntypes
+        spawntypes[id] = defs.spawntype
+        defs.spawntype = id
+    end
 end
 
 core.register_globalstep(function(delta)
@@ -192,14 +197,14 @@ core.register_globalstep(function(delta)
         else iframes[player] = (iframes[player] or 0)-delta end
     end
     for spawntype, spawnfunc in pairs(spawntypes) do
-        local spawnpos = spawnfunc(delta)
+        local spawnpos, spawnrot = spawnfunc(delta)
         if spawnpos then
             local valid = {}
             local total_weight = 0
             local node_under = core.get_node(spawnpos+vector.new(0, -1, 0))
             local dist = spawnpos.x^2+spawnpos.z^2
             for _, defs in ipairs(celestial_spire.registered_spawns) do
-                if defs.spawntype == spawntype and table.indexof(defs.spawn_on, node_under.name) > 0
+                if defs.spawntype == spawntype and (not defs.spawn_on or table.indexof(defs.spawn_on, node_under.name) > 0)
                 and defs.min_dist^2 <= dist and defs.max_dist^2 >= dist
                 and defs.min_height <= spawnpos.y and defs.max_height >= spawnpos.y
                 and math.random() >= defs.fail_chance then
@@ -211,7 +216,8 @@ core.register_globalstep(function(delta)
             for entity, weight in pairs(valid) do
                 pos = pos-weight
                 if pos < 0 then
-                    core.add_entity(spawnpos, entity)
+                    local object = core.add_entity(spawnpos, entity)
+                    if spawnrot and object then object:set_rotation(spawnrot) end
                     break
                 end
             end
@@ -226,6 +232,7 @@ core.register_chatcommand("killall", {
         for _, object in pairs(core.object_refs) do
             local entity = object:get_luaentity()
             if entity and entity.name ~= "__builtin:item" and entity.name ~= "cs_abilities:aerwings" then
+                if entity.on_death then entity:on_death() end
                 object:remove()
             end
         end
@@ -242,3 +249,4 @@ dofile(modpath.."monoliths.lua")
 dofile(modpath.."harpyqueen.lua")
 dofile(modpath.."stun.lua")
 dofile(modpath.."liches.lua")
+dofile(modpath.."polyps.lua")

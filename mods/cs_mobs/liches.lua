@@ -173,7 +173,7 @@ core.register_entity("cs_mobs:revenant", {
         use_texture_alpha = true,
         glow = 14,
         collisionbox = {-0.5, 0, -0.5, 0.5, 1.5, 0.5},
-        selectionbox = {-0.5, 0, -0.5, 0.5, 1.5, 0.5},
+        selectionbox = {-0.5, 0, -0.5, 0.5, 1.5, 0.5}
     },
     timeout = 300,
     buoyancy = 1,
@@ -185,13 +185,11 @@ core.register_entity("cs_mobs:revenant", {
     on_activate = actfunc,
     on_step = mobkit.stepfunc,
     get_staticdata = mobkit.statfunc,
-    airjump_timer = 0,
     logic = function (self)
-        self.airjump_timer = self.airjump_timer-self.dtime
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
         local priority = mobkit.get_queue_priority(self)
         if priority < 10 then
-            local target = mobkit.get_nearby_player(self) or mobkit.is_alive(self.queen) and self.queen.target
+            local target = mobkit.get_nearby_player(self)
             if target and not target:get_armor_groups().immortal then hq_hunt(self, 10, target) end
         end
         if mobkit.is_queue_empty_high(self) then hq_roam(self, 0) end
@@ -224,6 +222,6 @@ celestial_spire.register_entry({
     area = "Found in the upper regions of the Spire, and rarely from monoliths in the Spire",
     description = [[Fleeting phantoms without a cause, wielding ghostly bombs which damage the soul directly without any impact on the environment around them.
 
-Where do they come from? What great power could have created such things?]],
+If they are not spirits of once living beings, where do they come from? What great power could have created such things?]],
     count = 10
 })

@@ -158,6 +158,6 @@ celestial_spire.register_spawn({
 celestial_spire.register_entry({
     title = "Hewling",
     area = "Found throughout the Spire, and from monoliths in the Spire",
-    description = "When a goblin dies, its spirit is reanimated as one of these. They are the weakest creatures of the Spire, but take care that the power balance does not begin to shift.",
+    description = "When a goblin dies, its spirit is reanimated as one of these. They are the weakest creatures of the Spire for now, but take care that the power balance does not begin to shift.",
     count = 50
 })
