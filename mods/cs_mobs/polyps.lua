@@ -328,11 +328,44 @@ local function hq_maw(self, priority)
             if mobkit.is_alive(player) and math.hypot(dist.x, dist.z) <= 17
             and (not height or dist.y < height) then height = dist.y end
         end
-        if not height then self.object:remove(); return end
+        if not height then
+            self.object:remove()
+            storage:set_string("maw", "")
+            return
+        end
         local tvel = math.max((0.1*height)^1.3, 1)
         self.object:set_velocity(vector.new(0, vel*(1-self.dtime)+tvel*self.dtime, 0))
     end
     mobkit.queue_high(self, func, priority)
+end
+
+local function do_buildup(self, buildup)
+    buildup = buildup-1
+    if buildup <= 0 then
+        buildup = nil
+        mobkit.forget(self, "buildup")
+        self.object:set_properties({is_visible=true})
+    else
+        mobkit.remember(self, "buildup", buildup)
+        self.object:set_properties({is_visible=false})
+        if buildup <= 13 and not self.ground_shake then
+            self.ground_shake = true
+            local radius = 16.5
+            core.add_particlespawner({
+                pos = self.object:get_pos()-up*1.5,
+                radius = {min=vector.zero(), max=vector.new(1, 0, 1)*radius},
+                vel = {min=vector.new(0, 1, 0), max=vector.new(0, 5, 0)},
+                acc = vector.new(0, -10, 0),
+                exptime = {min=0.5, max=1},
+                amount = buildup*200*radius*radius,
+                time = buildup,
+                node = {name="cs_mobs:flesh_totem"},
+                size = 0,
+                collisiondetection = true,
+                collision_removal = true
+            })
+        end
+    end
 end
 
 local maw_drops = {}
@@ -348,6 +381,7 @@ core.register_entity("cs_mobs:gaping_maw", {
         visual_size = {x=20, y=20, z=20},
         mesh = "gaping_maw.gltf",
         textures = {"gaping_maw_box.png"},
+        glow = 7, --due to lights only being around the walls, it has a tendency to get very dark in the middle of rooms
         selectionbox = {-16.5, -2, -16.5, 16.5, 0, 16.5}
     },
     timeout = 0,
@@ -359,26 +393,140 @@ core.register_entity("cs_mobs:gaping_maw", {
         mobkit.actfunc(self, ...)
         mobkit.animate(self, "stand")
         self.start = mobkit.recall(self, "start") or self.start
+        if type(self.start) == "table" then self.start = self.start.y end
+        if self.object:get_pos() then storage:set_string("maw", "yes") end
     end,
     on_step = mobkit.stepfunc,
     get_staticdata = mobkit.statfunc,
     logic = function (self)
         local pos = self.object:get_pos()
-        for object in core.objects_inside_radius(pos, 17) do
-            local height = object:get_pos().y
-            if object ~= self.object and height >= math.min(self.start, pos.y-2) and height < pos.y then
+        local buildup = mobkit.recall(self, "buildup")
+        if not buildup then for object in core.objects_inside_radius(pos, 64) do
+            local opos = object:get_pos()
+            if object ~= self.object and math.hypot(opos.x-pos.x, opos.z-pos.z) < 17
+            and opos.y >= math.min(self.start, pos.y-2) and opos.y < pos.y then
                 object:punch(self.object, nil, self.attack)
             end
-        end
+        end end
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
-        if mobkit.is_queue_empty_high(self) then hq_maw(self, 0) end
+        if buildup then do_buildup(self, buildup)
+        elseif mobkit.is_queue_empty_high(self) then hq_maw(self, 0) end
     end,
     on_punch = function (self, _, _, toolcaps)
-        self.object:add_velocity(-0.5*up*(toolcaps.damage_groups.fleshy or 1))
+        if mobkit.recall(self, "buildup") then return end
+        local vel = self.object:get_velocity()
+        vel.y = math.max(-1, vel.y-0.2*(toolcaps.damage_groups.fleshy or 1))
+        self.object:set_velocity(vel)
         return true
+    end,
+    on_death = function ()
+        storage:set_string("maw", "")
     end,
     attack = {range=1.5, damage_groups={fleshy=1000}},
     armor_groups = {fleshy=100},
     animations = {stand={}},
     drop = maw_drops
+})
+
+core.register_node("cs_mobs:flesh_totem", {
+    description = "Flesh Totem",
+    walkable = false,
+    drawtype = "nodebox",
+    node_box = {type="fixed", fixed={-0.5, -0.5, -0.5, 0.5, 2.5, 0.5}},
+    tiles = {"cs_mobs_tumour.png"},
+    paramtype = "light",
+    infotext = "Destroy totem",
+    sounds = sounds.node_sound_ice_defaults(),
+    groups = {temporary=1},
+    after_dig_node = function (pos)
+        for y = 0, 2 do
+            core.add_entity(pos+up*y, "cs_mobs:polyp_gore")
+        end
+        if not storage:get("maw") then
+            local boss = core.add_entity(pos+up, "cs_mobs:gaping_maw")
+            if not boss then return end
+            mobkit.remember(boss:get_luaentity(), "start", pos.y-1)
+            mobkit.remember(boss:get_luaentity(), "buildup", 18)
+            boss:set_properties({is_visible=false})
+            core.set_node(pos, {name="cs_mobs:flesh_totem_inactive"})
+            core.get_node_timer(pos):start(1)
+            for x = -16, 16 do for z = -16, 16 do
+                local p = pos+vector.new(x, -1, z)
+                if core.get_node(p).name == "cs_core:spire_grille" then
+                    core.set_node(p, {name="cs_mobs:spire_gate"})
+                    core.get_node_timer(p):start(1)
+                end
+            end end
+            for _, p in ipairs(core.get_connected_players()) do
+                local ppos = p:get_pos()
+                if ppos.y > pos.y-1 and ppos.y < pos.y+128 and math.hypot(pos.x-ppos.x, pos.z-ppos.z) < 17 then
+                    core.chat_send_player(p:get_player_name(),
+                        core.colorize("#ff0000", "Something's coming from below!!")
+                    )
+                end
+            end
+        end
+    end
+})
+
+core.register_node("cs_mobs:flesh_totem_inactive", {
+    description = "Inactive Flesh Totem",
+    walkable = false,
+    pointable = false,
+    drawtype = "airlike",
+    paramtype = "light",
+    groups = {not_in_creative_inventory=1},
+    on_timer = function (pos)
+        if storage:get("maw") then return true
+        else core.set_node(pos, {name="cs_mobs:flesh_totem"}) end
+    end
+})
+
+core.register_node("cs_mobs:spire_gate", {
+    description = "Spire Gate",
+    tiles = {"cs_mobs_spire_bricks_cracked.png"},
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1},
+    on_timer = function (pos)
+        if storage:get("maw") then return true
+        else core.set_node(pos, {name="cs_core:spire_grille"}) end
+    end
+})
+
+core.register_node("cs_mobs:spire_bricks_cracked", {
+    description = "Cracked Spire Bricks",
+    tiles = {"cs_mobs_spire_bricks_cracked.png"},
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1}
+})
+
+local offset = vector.new(1, 1, 1)
+
+core.register_abm({
+    nodenames = {"cs_mobs:spire_bricks_cracked"},
+    interval = 1,
+    chance = 2,
+    min_y = 0,
+    max_y = 1000,
+    action = function (pos, node)
+        for object in core.objects_in_area(pos-17*offset, pos+17*offset) do
+            local entity = object:get_luaentity()
+            if entity and entity.ground_shake then
+                core.remove_node(pos)
+                core.add_particlespawner({
+                    pos = {min=pos-0.5*offset, max=pos+0.5*offset},
+                    vel = {min=vector.zero(), max=vector.new(0, 2, 0)},
+                    acc = vector.new(0, -10, 0),
+                    exptime = {min=0.5, max=1},
+                    amount = 20,
+                    time = 0.01,
+                    node = node,
+                    size = 0,
+                    collisiondetection = true,
+                    collision_removal = true
+                })
+                return
+            end
+        end
+    end
 })

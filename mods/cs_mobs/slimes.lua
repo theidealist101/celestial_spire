@@ -278,3 +278,5 @@ celestial_spire.register_spawn({
 
 celestial_spire.register_spire_loot("cs_mobs:craftinator_mimic")
 celestial_spire.register_spire_loot("cs_mobs:chest_mimic")
+
+celestial_spire.register_mimic("cs_core:campfire", {})

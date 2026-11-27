@@ -1,5 +1,6 @@
 local boss_music = {
-    ["cs_mobs:harpyqueen"] = {"Queen-of-realms-no-more", 3}
+    ["cs_mobs:harpyqueen"] = {"Queen-of-realms-no-more", 3},
+    ["cs_mobs:gaping_maw"] = {"The-ground-opens-up-phase1"}
 }
 
 local title_music = {
@@ -20,7 +21,11 @@ local function set_music(player, music)
     end
     music_data[player] = music
     if not music then return end
-    music_handles[player] = core.sound_play(music[1], {to_player=player:get_player_name(), fade=1/music[2], loop=true})
+    music_handles[player] = core.sound_play(music[1], {
+        to_player=player:get_player_name(),
+        fade=music[2] and 1/music[2] or 0,
+        loop=true
+    })
 end
 
 local function silence(player)
