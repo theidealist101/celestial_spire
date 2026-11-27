@@ -138,7 +138,7 @@ core.register_entity("cs_mobs:polyp", {
     end,
     attack = {range=3, damage_groups={fleshy=10}},
     armor_groups = {fleshy=100},
-    animations = {stand={}, attack={}, yeet={loop=false}},
+    animations = {stand={}},
     drop = {"cs_core:heart 10"}
 })
 
@@ -187,6 +187,7 @@ core.register_abm({
 celestial_spire.register_spawn({
     entity = "cs_mobs:polyp",
     min_height = 100,
+    max_height = 500,
     spawntype = function (delta)
         delta = math.min(delta, 0.1)
         local interval = 0.5
@@ -310,6 +311,74 @@ core.register_entity("cs_mobs:polyp_bomb", {
         if dir and not self.active then
             self.object:set_velocity(5*vector.normalize(dir))
         end
+        return true
     end,
     stun_immune = true
+})
+
+--might as well put this here
+
+local function hq_maw(self, priority)
+    local function func()
+        local pos = self.object:get_pos()
+        local vel = self.object:get_velocity().y
+        local height
+        for _, player in ipairs(core.get_connected_players()) do
+            local dist = player:get_pos()-pos
+            if mobkit.is_alive(player) and math.hypot(dist.x, dist.z) <= 17
+            and (not height or dist.y < height) then height = dist.y end
+        end
+        if not height then self.object:remove(); return end
+        local tvel = math.max((0.1*height)^1.3, 1)
+        self.object:set_velocity(vector.new(0, vel*(1-self.dtime)+tvel*self.dtime, 0))
+    end
+    mobkit.queue_high(self, func, priority)
+end
+
+local maw_drops = {}
+for _ = 1, 20 do
+    table.insert(maw_drops, "cs_core:heart 4")
+end
+
+core.register_entity("cs_mobs:gaping_maw", {
+    initial_properties = {
+        physical = false,
+        collide_with_objects = true,
+        visual = "mesh",
+        visual_size = {x=20, y=20, z=20},
+        mesh = "gaping_maw.gltf",
+        textures = {"gaping_maw_box.png"},
+        selectionbox = {-16.5, -2, -16.5, 16.5, 0, 16.5}
+    },
+    timeout = 0,
+    buoyancy = 1,
+    max_hp = 1000000000,
+    gravity = 0,
+    start = 0,
+    on_activate = function (self, ...)
+        mobkit.actfunc(self, ...)
+        mobkit.animate(self, "stand")
+        self.start = mobkit.recall(self, "start") or self.start
+    end,
+    on_step = mobkit.stepfunc,
+    get_staticdata = mobkit.statfunc,
+    logic = function (self)
+        local pos = self.object:get_pos()
+        for object in core.objects_inside_radius(pos, 17) do
+            local height = object:get_pos().y
+            if object ~= self.object and height >= math.min(self.start, pos.y-2) and height < pos.y then
+                object:punch(self.object, nil, self.attack)
+            end
+        end
+        if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
+        if mobkit.is_queue_empty_high(self) then hq_maw(self, 0) end
+    end,
+    on_punch = function (self, _, _, toolcaps)
+        self.object:add_velocity(-0.5*up*(toolcaps.damage_groups.fleshy or 1))
+        return true
+    end,
+    attack = {range=1.5, damage_groups={fleshy=1000}},
+    armor_groups = {fleshy=100},
+    animations = {stand={}},
+    drop = maw_drops
 })

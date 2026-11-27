@@ -198,7 +198,7 @@ core.register_globalstep(function(delta)
     end
     for spawntype, spawnfunc in pairs(spawntypes) do
         local spawnpos, spawnrot = spawnfunc(delta)
-        if spawnpos then
+        if spawnpos and core.get_node_or_nil(spawnpos) then
             local valid = {}
             local total_weight = 0
             local node_under = core.get_node(spawnpos+vector.new(0, -1, 0))
@@ -206,8 +206,7 @@ core.register_globalstep(function(delta)
             for _, defs in ipairs(celestial_spire.registered_spawns) do
                 if defs.spawntype == spawntype and (not defs.spawn_on or table.indexof(defs.spawn_on, node_under.name) > 0)
                 and defs.min_dist^2 <= dist and defs.max_dist^2 >= dist
-                and defs.min_height <= spawnpos.y and defs.max_height >= spawnpos.y
-                and math.random() >= defs.fail_chance then
+                and defs.min_height <= spawnpos.y and defs.max_height >= spawnpos.y and math.random() >= defs.fail_chance then
                     valid[defs.entity] = (valid[defs.entity] or 0)+defs.weight
                     total_weight = total_weight+defs.weight
                 end
