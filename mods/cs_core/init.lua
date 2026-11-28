@@ -1,5 +1,7 @@
 celestial_spire = {}
 
+-- fun fact, the menu images were taken in seed 6038999396295824313
+
 math.sign = math.sign
 table.copy = table.copy
 math.round = math.round

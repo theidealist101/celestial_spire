@@ -1,0 +1,43 @@
+=== SOURCE CODE ===
+
+Celestial Spire uses the following mods by other authors, licensed as specified in their docs:
+
+- Sfinv by rubenwardy
+- Creative by celeron55 et al.
+- Mobkit by TheTermos
+- Show Wielded Item by Wuzzy
+
+All code in other mods is under GNU GPL v3.0:
+
+Celestial Spire
+Copyright (C) 2026 theidealist (theidealistmusic@gmail.com)
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+=== MEDIA ===
+
+All textures and models, except for those in the mods named above by other authors,
+are copyright (C) 2026 theidealist, and are under CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+
+All sounds not mentioned below come directly from Minetest Game and are under CC BY-SA 3.0
+
+The following music files are by theidealist and are licensed under CC BY-NC 4.0:
+https://creativecommons.org/licenses/by-nc/4.0
+
+- Look-out-upon-the-world.ogg
+- Queen-of-realms-no-more.ogg
+- The-trials-begin.ogg
+- The-ground-opens-up-phase1.ogg
+- Divine-light.ogg
