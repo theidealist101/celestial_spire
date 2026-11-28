@@ -321,20 +321,22 @@ core.register_entity("cs_mobs:polyp_bomb", {
 local function hq_maw(self, priority)
     local function func()
         local pos = self.object:get_pos()
+        if not pos then return end
         local vel = self.object:get_velocity().y
         local height
         for _, player in ipairs(core.get_connected_players()) do
             local dist = player:get_pos()-pos
-            if mobkit.is_alive(player) and math.hypot(dist.x, dist.z) <= 17
+            if mobkit.is_alive(player) and math.hypot(dist.x, dist.z) <= 20
             and (not height or dist.y < height) then height = dist.y end
         end
-        if not height then
+        if not height and self.phase ~= 3 then
             self.object:remove()
             storage:set_string("maw", "")
             return
         end
-        local tvel = math.max((0.1*height)^1.3, 1)
-        self.object:set_velocity(vector.new(0, vel*(1-self.dtime)+tvel*self.dtime, 0))
+        local tvel = self.speed*math.max((0.1*(height or 0))^1.3, 1)
+        local factor = self.dtime*(self.phase or 1)
+        self.object:set_velocity(vector.new(0, vel*(1-factor)+tvel*factor, 0))
     end
     mobkit.queue_high(self, func, priority)
 end
@@ -381,19 +383,22 @@ core.register_entity("cs_mobs:gaping_maw", {
         visual_size = {x=20, y=20, z=20},
         mesh = "gaping_maw.gltf",
         textures = {"gaping_maw_box.png"},
-        glow = 7, --due to lights only being around the walls, it has a tendency to get very dark in the middle of rooms
+        glow = 4, --due to lights only being around the walls, it has a tendency to get very dark in the middle of rooms
         selectionbox = {-16.5, -2, -16.5, 16.5, 0, 16.5}
     },
     timeout = 0,
     buoyancy = 1,
-    max_hp = 1000000000,
+    max_hp = 10000,
+    speed = 1.5,
     gravity = 0,
     start = 0,
+    phase = 1,
     on_activate = function (self, ...)
         mobkit.actfunc(self, ...)
         mobkit.animate(self, "stand")
-        self.start = mobkit.recall(self, "start") or self.start
+        self.start = mobkit.recall(self, "start") or self.object:get_pos().y-1
         if type(self.start) == "table" then self.start = self.start.y end
+        mobkit.remember(self, "start", self.start)
         if self.object:get_pos() then storage:set_string("maw", "yes") end
     end,
     on_step = mobkit.stepfunc,
@@ -409,23 +414,53 @@ core.register_entity("cs_mobs:gaping_maw", {
             end
         end end
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
+        if pos.y > self.start+490 and self.phase == 2 then
+            self.phase = 3
+            self.speed = 0
+        elseif pos.y > self.start+256 and self.phase == 1 then
+            self.phase = 2
+            self.speed = 2.5
+        elseif self.phase == 3 then
+            self.object:punch(self.object, nil, {damage_groups={fleshy=self.max_hp*0.1}})
+        end
         if buildup then do_buildup(self, buildup)
         elseif mobkit.is_queue_empty_high(self) then hq_maw(self, 0) end
     end,
     on_punch = function (self, _, _, toolcaps)
-        if mobkit.recall(self, "buildup") then return end
-        local vel = self.object:get_velocity()
-        vel.y = math.max(-1, vel.y-0.2*(toolcaps.damage_groups.fleshy or 1))
-        self.object:set_velocity(vel)
+        if mobkit.recall(self, "buildup") then return true end
+        if self.phase == 3 then
+            mobkit.hurt(self, toolcaps.damage_groups.fleshy or 1)
+        else
+            local vel = self.object:get_velocity()
+            vel.y = math.max(-1, vel.y-0.2*(toolcaps.damage_groups.fleshy or 1))
+            self.object:set_velocity(vel)
+        end
         return true
     end,
     on_death = function ()
         storage:set_string("maw", "")
     end,
+    die = function (self)
+        local pos = self.object:get_pos()
+        for _ = 1, 200 do
+            local dir = vector.random_in_area(vector.new(-16, -2, -16), vector.new(16, 0, 16))
+            if vector.length(dir) <= 16 then
+                local gore = core.add_entity(pos+dir, "cs_mobs:polyp_gore")
+                if gore then gore:set_velocity(dir*0.1) end
+            end
+        end
+        self.object:remove()
+    end,
     attack = {range=1.5, damage_groups={fleshy=1000}},
     armor_groups = {fleshy=100},
     animations = {stand={}},
     drop = maw_drops
+})
+
+celestial_spire.register_entry({
+    title = "Gaping Maw",
+    area = "Summoned from the flesh totem at the centre of the Spire",
+    description = "As it grew to unfathomable size, so its hunger grew tenfold, until at last in its uttermost famine it devoured itself. A fitting end for such an aberration, yet its death only opened the way for more to follow."
 })
 
 core.register_node("cs_mobs:flesh_totem", {
@@ -507,7 +542,7 @@ core.register_abm({
     interval = 1,
     chance = 2,
     min_y = 0,
-    max_y = 1000,
+    --max_y = 1100,
     action = function (pos, node)
         for object in core.objects_in_area(pos-17*offset, pos+17*offset) do
             local entity = object:get_luaentity()

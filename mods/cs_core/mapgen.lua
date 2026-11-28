@@ -22,7 +22,7 @@ local PARTHENON_NOISE_OFFSET = PARTHENON_FLOOR+PARTHENON_PILLAR_HEIGHT*0.5+10
 local SPIRE_ATRIUM = CLOUDLANDS_END-2
 local SPIRE_START = 48
 local SPIRE_BOSS_START = 512
-local SPIRE_END = 768
+local SPIRE_END = 1024
 local SPIRE_SEGMENT_HEIGHT = 16
 local SPIRE_ROOM_HEIGHT = 4
 
@@ -92,7 +92,7 @@ local function spire_height(x, z)
         if out ~= out then out = 100000 end
         spire_heights[x][z] = out
     end
-    return out
+    return min(out, SPIRE_END)
 end
 
 -- Generating starting island
@@ -335,10 +335,21 @@ local rot = "0"
 local segs_in_row = 1
 local last_rooms = {}
 
-for y = SPIRE_START+SPIRE_SEGMENT_HEIGHT, SPIRE_BOSS_START-SPIRE_SEGMENT_HEIGHT, SPIRE_SEGMENT_HEIGHT do
+for y = SPIRE_START+SPIRE_SEGMENT_HEIGHT, SPIRE_END-SPIRE_SEGMENT_HEIGHT, SPIRE_SEGMENT_HEIGHT do
     local next = last_segment
     local next2
-    if rand:next(1, 5) <= segs_in_row then
+    if y > SPIRE_BOSS_START then
+        next = "spire_hall"
+    elseif y == SPIRE_BOSS_START then
+        next = "maw_room"
+        next2 = {vector.new(0, y, 0), "spire_lights", rot}
+    elseif y == SPIRE_BOSS_START-SPIRE_SEGMENT_HEIGHT then
+        next = "spire_stairs"
+        if last_segment ~= "spire_stairs" then
+            rot = tostring(90*rand:next(0, 3))
+            next2 = {vector.new(0, y-1, 0), "spire_lights", rot}
+        end
+    elseif rand:next(1, 5) <= segs_in_row then
         repeat next = segschems[rand:next(1, #segschems)] until next ~= last_segment
         if next == "spire_hall" then
             next2 = {vector.new(0, y, 0), "spire_lights", rot}
@@ -346,28 +357,32 @@ for y = SPIRE_START+SPIRE_SEGMENT_HEIGHT, SPIRE_BOSS_START-SPIRE_SEGMENT_HEIGHT,
             rot = tostring(90*rand:next(0, 3))
             next2 = {vector.new(0, y-1, 0), "spire_lights", rot}
         end
-        last_segment = next
         segs_in_row = 1
     else segs_in_row = segs_in_row+1 end
+    last_segment = next
     table.insert(spire_segments, {vector.new(0, y, 0), next, rot})
     if next2 then table.insert(spire_segments, next2) end
-    for roomy = 0, SPIRE_SEGMENT_HEIGHT-SPIRE_ROOM_HEIGHT, SPIRE_ROOM_HEIGHT do
-        local slots = next == "spire_stairs" and {tostring((tonumber(rot)+360*roomy/SPIRE_SEGMENT_HEIGHT)%360)}
-            or {"0", "90", "180", "270"}
-        local rooms = {}
-        if not last_rooms[""] and rand:next(0, next == "spire_stairs" and 1 or 3) == 0 then
-            table.insert(spire_rooms, {vector.new(0, y+roomy, 0), "spire_room1", slots[rand:next(1, #slots)]})
-            rooms[""] = true
-        end
-        for _, r in ipairs(slots) do
-            if not last_rooms[r] and rand:next(0, next == "spire_stairs" and 1 or 2) == 0 then
-                table.insert(spire_rooms, {vector.new(0, y+roomy, 0), "spire_room2", r})
-                rooms[r] = true
+    if next ~= "maw_room" then
+        for roomy = 0, SPIRE_SEGMENT_HEIGHT-SPIRE_ROOM_HEIGHT, SPIRE_ROOM_HEIGHT do
+            local slots = next == "spire_stairs" and {tostring((tonumber(rot)+360*roomy/SPIRE_SEGMENT_HEIGHT)%360)}
+                or {"0", "90", "180", "270"}
+            local rooms = {}
+            if y < SPIRE_BOSS_START and not last_rooms[""] and rand:next(0, next == "spire_stairs" and 1 or 3) == 0 then
+                table.insert(spire_rooms, {vector.new(0, y+roomy, 0), "spire_room1", slots[rand:next(1, #slots)]})
+                rooms[""] = true
             end
+            for _, r in ipairs(slots) do
+                if not last_rooms[r] and rand:next(0, next == "spire_stairs" and 1 or y < SPIRE_BOSS_START and 2 or 3) == 0 then
+                    table.insert(spire_rooms, {vector.new(0, y+roomy, 0),
+                        y > SPIRE_BOSS_START and rand:next(0, 4) == 0 and "spire_room3" or "spire_room2", r})
+                    rooms[r] = true
+                end
+            end
+            last_rooms = rooms
         end
-        last_rooms = rooms
     end
 end
+table.insert(spire_segments, {vector.new(0, SPIRE_END, 0), "spire_top", "0"})
 
 -- Noise params for terrain
 
@@ -537,7 +552,7 @@ core.register_on_generated(function(_, minp, maxp, seed)
 
     -- Fill the Spire with bricks
 
-    if maxp.y < -300 or minp.x < 50 and maxp.x > -50 and minp.z < 50 and maxp.z > -50 then
+    if maxp.y < -300 or minp.y < SPIRE_END and minp.x < 50 and maxp.x > -50 and minp.z < 50 and maxp.z > -50 then
         for x = minp.x, maxp.x do for z = minp.z, maxp.z do
             local height = spire_height(x, z)
             if height >= minp.y then for y = minp.y, min(maxp.y, height) do
@@ -561,14 +576,16 @@ core.register_on_generated(function(_, minp, maxp, seed)
     for _, seg in ipairs(spire_segments) do
         if pos_in_box(seg[1], minp, maxp) then
             core.place_schematic_on_vmanip(vm, seg[1], modpath.."/schems/"..seg[2]..".mts", seg[3],
-                seg[2] == "spire_atrium" and {["cs_core:aer_bricks"]="cs_core:spire_air"} or {air="cs_core:spire_air"},
+                (seg[2] == "spire_atrium" or seg[2] == "maw_room" or seg[2] == "spire_top")
+                and {["cs_core:aer_bricks"]="cs_core:spire_air"} or {air="cs_core:spire_air"},
                 true, "place_center_x, place_center_z")
         end
     end
     for _, seg in ipairs(spire_rooms) do
         if pos_in_box(seg[1], minp, maxp) then
             core.place_schematic_on_vmanip(vm, seg[1], modpath.."/schems/"..seg[2]..".mts", seg[3],
-                {["cs_core:spire_grille"]="cs_core:spire_air", ["cs_core:aer_bricks"]="cs_core:spire_loot"},
+                {["cs_core:spire_grille"]="cs_core:spire_air", ["cs_core:aer_bricks"]="cs_core:spire_loot",
+                    ["cs_core:spire_bricks"]=(seg[2] == "spire_room3" and "cs_mobs:spire_bricks_cracked" or nil)},
                 true, "place_center_x, place_center_z")
         end
     end

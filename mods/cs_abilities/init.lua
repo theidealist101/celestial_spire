@@ -93,7 +93,7 @@ core.register_node("cs_abilities:ability_vortex", {
     sunlight_propagates = true,
     light_source = 14,
     walkable = false,
-    pointable = false,
+    --pointable = false,
     infotext = "Enter to absorb power",
     groups = {oddly_breakable_by_hand=1}
 })
@@ -102,9 +102,10 @@ core.register_globalstep(function()
     for _, player in ipairs(core.get_connected_players()) do
         local pos = player:get_pos()
         local pos2 = pos+vector.new(0, 1, 0)
+        local ability = pos.y > 1000 and "glide" or "airjump"
         if (core.get_node(pos).name == "cs_abilities:ability_vortex" or core.get_node(pos2).name == "cs_abilities:ability_vortex")
-        and not celestial_spire.has_ability(player, "airjump") then
-            celestial_spire.grant_ability(player, "airjump")
+        and not celestial_spire.has_ability(player, ability) then
+            celestial_spire.grant_ability(player, ability)
         end
     end
 end)

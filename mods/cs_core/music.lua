@@ -1,11 +1,12 @@
 local boss_music = {
     ["cs_mobs:harpyqueen"] = {"Queen-of-realms-no-more", 3},
-    ["cs_mobs:gaping_maw"] = {"The-ground-opens-up-phase1"}
+    ["cs_mobs:gaping_maw"] = {{"The-ground-opens-up-phase1"}, {"The-ground-opens-up-phase1"}} --add second phase later
 }
 
 local title_music = {
     cloudlands = {"Cloudlands", "Look-out-upon-the-world"},
-    spire = {"The Spire", "The-trials-begin"}
+    spire = {"The Spire", "The-trials-begin"},
+    empyrean = {"Empyrean", "Divine-light"}
 }
 
 local down = vector.new(0, -1, 0)
@@ -16,7 +17,7 @@ local title_data = {}
 local function set_music(player, music)
     if music_data[player] and music and music_data[player][1] == music[1] then return end
     if music_handles[player] then
-        core.sound_fade(music_handles[player], 0.2, 0)
+        core.sound_fade(music_handles[player], 0.5, 0)
         music_data[player] = nil
     end
     music_data[player] = music
@@ -36,6 +37,7 @@ local function silence(player)
 end
 
 local function set_title(player, title)
+    if title_data[player] then player:hud_remove(title_data[player][1]) end
     title_data[player] = {player:hud_add({
         type = "text",
         position = {x=0.5, y=0.3},
@@ -47,19 +49,25 @@ local function set_title(player, title)
     }), 0}
 end
 
+local up = vector.new(0, 1, 0)
+
 local function get_area(pos)
     if (pos.y < 30 and vector.distance(pos, celestial_spire.worldspawn) <= 12) then return end --worldspawn is neutral
     local radius = math.hypot(pos.x, pos.z)
+    local exposed = not core.raycast(pos+up, pos+up*32, false):next()
+    if pos.y > 1020 and (radius > 17 or exposed) then return "empyrean" end
     if pos.y >= 0 and pos.y < 100 and radius > 32 then return "cloudlands" end
-    if pos.y > 47 and radius <= 16 then return "spire" end
+    if pos.y > 47 and pos.y < 960 and radius <= 17 then return "spire" end
 end
 
 core.register_globalstep(function(delta)
     local bosses = {}
     for _, object in pairs(core.object_refs) do
         local entity = object:get_luaentity()
-        if entity and boss_music[entity.name] then
-            table.insert(bosses, {object:get_pos(), boss_music[entity.name], mobkit.is_alive(entity)})
+        local music = entity and boss_music[entity.name]
+        if music and entity.phase then music = music[entity.phase] end
+        if music then
+            table.insert(bosses, {object:get_pos(), music, mobkit.is_alive(entity)})
         end
     end
     for _, player in ipairs(core.get_connected_players()) do

@@ -2,6 +2,7 @@ celestial_spire = {}
 
 math.sign = math.sign
 table.copy = table.copy
+math.round = math.round
 
 core.register_craftitem("cs_core:heart", {
     description = "Heart",

@@ -395,6 +395,35 @@ core.register_node("cs_core:lore_tablet", {
     end
 })
 
+local thanks_tablet_text = [[Thank you for playing my little game so far!
+Unfortunately a month is not much time, so this is where it ends for now.
+
+A shame, because the next area is where the combat and movement system will really come into its own.
+With the addition of the glide ability, which you can see above the top of the Spire,
+the dangers of using the speargun in an unenclosed space are gone, and you can fly indefinitely.
+This final layer, the Empyrean, will consist mainly of large planetoids with wide gaps between for you to soar across,
+and sparse but strong enemies and minibosses which you can fight without ever needing to touch the ground.
+
+Keep an eye out for further updates, and for now, enjoy playing around with glide and exploring what's left,
+you might have missed a few things along the way!]]
+
+core.register_node("cs_core:thanks_tablet", {
+    description = "Thanks Tablet",
+    drawtype = "nodebox",
+    node_box = {type="fixed", fixed={-0.375, -0.5, -0.25, 0.375, 0.5, 0.25}},
+    tiles = {"cs_core_aer_tablet_top.png", "cs_core_aer_tablet_top.png", "cs_core_aer_tablet_side.png",
+        "cs_core_aer_tablet_side.png", "cs_core_aer_tablet.png", "cs_core_aer_tablet.png"},
+    paramtype = "light",
+    sunlight_propagates = true,
+    paramtype2 = "4dir",
+    sounds = sounds.node_sound_stone_defaults(),
+    groups = {cracky=1},
+    infotext = "Read tablet",
+    on_rightclick = function (pos, _, player)
+        core.chat_send_player(player:get_player_name(), core.colorize("#ffff00", thanks_tablet_text))
+    end
+})
+
 core.register_decoration({
     deco_type = "simple",
     place_on = "cs_core:grass",
@@ -736,12 +765,14 @@ core.register_decoration({
 })
 
 local spire_loot_weights = 40
-local registered_spire_loot = {["cs_core:spire_air"]=spire_loot_weights}
+local arena_loot_weights = 40
+local registered_spire_loot = {["cs_core:spire_air"]={spire_loot_weights}}
 
-function celestial_spire.register_spire_loot(node, weight)
+function celestial_spire.register_spire_loot(node, weight, not_in_arena)
     weight = weight or 1
-    registered_spire_loot[node] = weight
+    registered_spire_loot[node] = {weight, not_in_arena}
     spire_loot_weights = spire_loot_weights+weight
+    if not not_in_arena then arena_loot_weights = arena_loot_weights+weight end
 end
 
 core.register_node("cs_core:spire_loot", {
@@ -755,16 +786,17 @@ core.register_abm({
     chance = 1,
     min_y = 47,
     action = function (pos)
-        local wpos = (PcgRandom(pos.y*4+pos.x*2+pos.z):next()*0.01)%spire_loot_weights
-        for node, weight in pairs(registered_spire_loot) do
-            wpos = wpos-weight
+        local arena = pos.y > 512
+        local wpos = (PcgRandom(pos.y*4+pos.x*2+pos.z):next()*0.01)%(arena and arena_loot_weights or spire_loot_weights)
+        for node, data in pairs(registered_spire_loot) do if not (arena and data[2]) then
+            wpos = wpos-data[1]
             if wpos < 0 then
                 core.set_node(pos, {name=node})
                 return
             end
-        end
+        end end
     end
 })
 
-celestial_spire.register_spire_loot("cs_core:craftinator", 3)
-celestial_spire.register_spire_loot("cs_core:campfire", 5)
+celestial_spire.register_spire_loot("cs_core:craftinator", 3, true)
+celestial_spire.register_spire_loot("cs_core:campfire", 5, true)
