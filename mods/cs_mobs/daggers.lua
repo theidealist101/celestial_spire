@@ -85,6 +85,7 @@ core.register_entity("cs_mobs:dagger_thrown", {
                     vel[col.axis] = -vel[col.axis]
                     self.object:set_velocity(vel)
                     self.time = self.time-1
+                    mobkit.make_sound(self, "bounce")
                 else self.object:remove(); return end
             end
         end
@@ -103,6 +104,7 @@ core.register_entity("cs_mobs:dagger_thrown", {
                     object:punch(self.object, nil, {damage_groups={fleshy=self.stunny and 2 or 4}})
                     if (object:get_luaentity() and object:get_luaentity().hp or object:get_hp()) < hp and self.stunny then
                         celestial_spire.stun(object, 2)
+                        mobkit.make_sound(self, "stun")
                     end
                     self.object:remove()
                     return
@@ -115,7 +117,11 @@ core.register_entity("cs_mobs:dagger_thrown", {
             self.object:set_velocity(speed*vector.normalize(dir*(1-turn)+vector.direction(pos, target:get_pos())*turn))
         end
         self.object:set_rotation(vector.dir_to_rotation(-self.object:get_velocity()))
-    end
+    end,
+    sounds = {
+        bounce = "default_ice_dig",
+        stun = "398274__flashtrauma__electricity"
+    }
 })
 
 core.register_node("cs_mobs:bouncy_dagger", {

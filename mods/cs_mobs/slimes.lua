@@ -21,6 +21,7 @@ local function lq_smartjump(self, tpos, height, idle, anim)
                 target_vel = dir
 				jump = false
 			else -- the eagle has landed
+                mobkit.make_sound(self, "impact")
                 mobkit.lq_idle(self, idle, "jump_end") -- follow through
 				return true
 			end
@@ -134,7 +135,11 @@ core.register_entity("cs_mobs:slime", {
     attack = {range=2, damage_groups={fleshy=8}},
     armor_groups = {fleshy=100},
     animations = {stand={}, jump={loop=false}, jump_end={loop=false}},
-    drop = {"cs_core:heart 3", "cs_core:slime"}
+    drop = {"cs_core:heart 3", "cs_core:slime"},
+    sounds = {
+        impact = "default_ice_dug_bigger",
+        hurt = "default_ice_dig"
+    }
 })
 
 celestial_spire.register_spawn({
@@ -202,7 +207,11 @@ function celestial_spire.register_mimic(nodename, defs, actual_name)
         animations = {stand={}, jump={loop=false}, jump_end={loop=false}},
         --drop = {"cs_core:heart 3"},
         pound_immune = true,
-        bestiary = "Mimic"
+        bestiary = "Mimic",
+        sounds = {
+            impact = "default_wood_footstep",
+            hurt = "default_dig_choppy"
+        }
     })
     core.register_entity(nodename.."_inactive", {
         on_activate = function (self)

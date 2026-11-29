@@ -46,7 +46,8 @@ core.register_entity("cs_mobs:goblin", {
     armor_groups = {fleshy=100},
     animations = {stand={}, walk={}, fast={}, attack={loop=false}},
     drop = {"cs_core:heart"},
-    pound_immune = true
+    pound_immune = true,
+    makes_footstep_sound = true
 })
 
 celestial_spire.register_spawn({
@@ -87,7 +88,8 @@ core.register_entity("cs_mobs:thornback", {
     armor_groups = {fleshy=100},
     animations = {stand={}, walk={}, fast={}, attack={}},
     drop = {"cs_core:heart 3"},
-    pound_immune = 8
+    pound_immune = 8,
+    makes_footstep_sound = true
 })
 
 celestial_spire.register_spawn({
@@ -150,7 +152,8 @@ core.register_entity("cs_mobs:hewling", {
     armor_groups = {fleshy=100},
     animations = {stand={}, walk={}, fast={}, attack={loop=false}},
     drop = {"cs_core:heart 2"},
-    pound_immune = true
+    pound_immune = true,
+    makes_footstep_sound = true
 })
 
 celestial_spire.register_spawn({

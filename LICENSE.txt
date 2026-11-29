@@ -45,3 +45,12 @@ https://creativecommons.org/licenses/by-nc/4.0
 The following sounds are derived from sound effects from freesound.org and are under CC0:
 
 - 453513__kyles__room-tone-high-voltage-hum2.ogg
+- 244259__j0rd4nkzf__fall-on-carpet.ogg
+- 244259__j0rd4nkzf__fall-on-carpet_short.ogg
+- 398274__flashtrauma__electricity.ogg
+- 398274__flashtrauma__electricity_short.ogg
+- 541224__karinalarasart__bubble-bath.ogg
+
+And from freesound.org under CC BY 4.0:
+
+- 62266__kijjaz__20081102kijjaz-mediumrecordcracklessynthesis-01.ogg

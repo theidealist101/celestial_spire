@@ -65,12 +65,18 @@ end
 
 local function hq_hunt(self, priority, target)
     local function func()
-        if not mobkit.is_alive(target) then return true end
+        if not mobkit.is_alive(target) then
+            if self.sound then core.sound_stop(self.sound); self.sound = nil end
+            return true
+        end
+        if not self.sound then self.sound = mobkit.make_sound(self, "idle") end
         update_ground(self)
         if mobkit.is_queue_empty_low(self) then
             local dir = target:get_pos()-self.object:get_pos()
             local dist = vector.length(dir)
-            if dist > self.view_range then return true
+            if dist > self.view_range then
+                if self.sound then core.sound_stop(self.sound); self.sound = nil end
+                return true
             elseif dist <= self.attack.range then
                 lq_turn2dir(self, target, 0, "aggro")
                 lq_attack(self, target)
@@ -119,10 +125,17 @@ core.register_entity("cs_mobs:syrrus", {
             hq_hunt(self, 10, source)
         end
     end,
+    on_death = function (self)
+        if self.sound then core.sound_stop(self.sound) end
+    end,
     attack = {range=2, damage_groups={fleshy=4}},
     armor_groups = {fleshy=100},
     animations = {stand={}, aggro={}, attack={loop=false}},
-    drop = {"cs_core:heart", "cs_mobs:dagger"}
+    drop = {"cs_core:heart", "cs_mobs:dagger"},
+    sounds = {
+        idle = {name="541224__karinalarasart__bubble-bath", gain=1, loop=true},
+        hurt = "default_dirt_footstep"
+    }
 })
 
 celestial_spire.register_spawn({
@@ -160,6 +173,7 @@ local function chaos_die(self)
         exptime = {min=0.4, max=1},
         --exclude_player = object:get_player_name()
     })
+    if self.sound then core.sound_stop(self.sound) end
     core.after(0, function () self.object:remove() end)
 end
 
@@ -203,7 +217,10 @@ core.register_entity("cs_mobs:chaos_vortex", {
             if mobkit.is_pos_in_box(self.object:get_pos(), player:get_pos(), {-0.75, -0.5, -0.75, 0.75, 2.25, 0.75}) then
                 local hp = player:get_hp()
                 player:punch(self.object, nil, self.attack)
-                if player:get_hp() < hp then celestial_spire.stun(player) end
+                if player:get_hp() < hp then
+                    celestial_spire.stun(player)
+                    mobkit.make_sound(self, "attack")
+                end
                 self.object:set_velocity(-self.object:get_velocity())
                 self.rotation = vector.dir_to_rotation(self.object:get_velocity())
             end
@@ -226,7 +243,12 @@ core.register_entity("cs_mobs:chaos_vortex", {
     attack = {range=0.5, damage_groups={fleshy=2}},
     armor_groups = {fleshy=100},
     animations = {stand={}, aggro={}, attack={loop=false}},
-    drop = {{"cs_mobs:volt_orb", 0.2}}
+    drop = {{"cs_mobs:volt_orb", 0.2}},
+    sounds = {
+        idle = {name="62266__kijjaz__20081102kijjaz-mediumrecordcracklessynthesis-01", gain=1, loop=true},
+        hurt = "398274__flashtrauma__electricity_short",
+        attack = "398274__flashtrauma__electricity"
+    }
 })
 
 celestial_spire.register_spawn({
