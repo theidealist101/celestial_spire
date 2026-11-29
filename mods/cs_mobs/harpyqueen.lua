@@ -146,6 +146,7 @@ local function hq_slam(self, priority)
                     collisiondetection = true,
                     collision_removal = true
                 })
+                mobkit.make_sound(self, "pound")
             end
         end
         self.gravity = ydir and ydir < 0 and 0 or 0.2
@@ -232,7 +233,10 @@ hq_teleport = function(self, priority, slam)
             local vel = self.object:get_velocity()
             if vector.length(vel) < 30 or vector.dot(vel, dest-self.object:get_pos())/vector.length(vel) < 1 then
                 end_teleport(self)
-                if slam then hq_slam(self, priority+1) end
+                if slam then
+                    mobkit.make_sound(self, "charge")
+                    hq_slam(self, priority+1)
+                end
                 return true
             end
         elseif time <= 0 then
@@ -591,7 +595,9 @@ core.register_entity("cs_mobs:harpyqueen", {
         hurt = {name="cs_mobs_harpyqueen_hurt", gain=64, pitch={0.8, 1.2}},
         phase = {name="cs_mobs_harpyqueen_phase", gain=64},
         teleport = {name="cs_mobs_harpyqueen_teleport", gain=64},
-        blast = {name="453513__kyles__room-tone-high-voltage-hum2", gain=128}
+        blast = {name="453513__kyles__room-tone-high-voltage-hum2", gain=128},
+        charge = {name="276964__gfl7__m4a1-or-m16-reload-sound", gain=64},
+        pound = {name="244259__j0rd4nkzf__fall-on-carpet4", gain=128}
     },
     drop = queen_drops,
     bestiary = "Harpy Queen"

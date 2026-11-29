@@ -8,6 +8,7 @@ local function speargun_use(itemstack, user, pointed)
     if not target then
         target = hand_pos+user:get_look_dir()*SPEAR_RANGE
     end
+    core.sound_play("541975__16bitstudios__grappling-hook", {object=user, pitch=math.random()*0.2+0.9}, true)
     if vector.distance(hand_pos, target) <= 2 then
         user:add_velocity(vector.normalize(target-hand_pos)*CONVEYOR_SPEED)
         celestial_spire.ground(user)
