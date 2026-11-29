@@ -414,7 +414,7 @@ core.register_entity("cs_mobs:gaping_maw", {
             end
         end end
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
-        if pos.y > self.start+512-15 and self.phase == 2 then
+        if pos.y > self.start+512-20 and self.phase == 2 then
             self.phase = 3
             self.speed = 0
             mobkit.clear_queue_high(self)
