@@ -88,11 +88,15 @@ local function update_sky(player, delta)
     local sky, stars = player:get_sky(true), player:get_stars()
     player:set_sky({sky_color={
         day_sky = actual_lerp(sky.sky_color.day_sky, (spire or empyrean) and black or base_sky, delta),
-        day_horizon = actual_lerp(sky.sky_color.day_horizon, spire and black or empyrean and black_horizon or base_horizon, delta)
+        day_horizon = actual_lerp(sky.sky_color.day_horizon, spire and pos.y > 100 and pos.y < 1024 and black or empyrean and black_horizon or base_horizon, delta)
     }})
     player:set_stars({day_opacity=math.min(math.max(stars.day_opacity+(empyrean and delta or -delta), 0), 1)})
     player:set_sun({visible=not (spire or empyrean)})
 end
+
+core.register_on_joinplayer(function(player)
+    update_sky(player, 100)
+end)
 
 core.register_globalstep(function(delta)
     local bosses = {}
@@ -114,8 +118,8 @@ core.register_globalstep(function(delta)
             meta:set_string("area", area)
             core.sound_play(title_music[area][2], {to_player=player:get_player_name()})
             set_title(player, title_music[area][1])
-            update_sky(player, 100)
-        else update_sky(player, delta) end
+        end
+        update_sky(player, delta)
         for _, boss in ipairs(bosses) do
             if vector.distance(boss[1], pos) <= 128 then
                 if boss[3] then set_music(player, boss[2]) else set_music(player) end
