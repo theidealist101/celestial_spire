@@ -406,7 +406,7 @@ core.register_entity("cs_mobs:gaping_maw", {
     logic = function (self)
         local pos = self.object:get_pos()
         local buildup = mobkit.recall(self, "buildup")
-        if not buildup then for object in core.objects_inside_radius(pos, 64) do
+        if not buildup and self.phase ~= 3 then for object in core.objects_inside_radius(pos, 64) do
             local opos = object:get_pos()
             if object ~= self.object and math.hypot(opos.x-pos.x, opos.z-pos.z) < 17
             and opos.y >= math.min(self.start, pos.y-2) and opos.y < pos.y then
@@ -414,9 +414,11 @@ core.register_entity("cs_mobs:gaping_maw", {
             end
         end end
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
-        if pos.y > self.start+490 and self.phase == 2 then
+        if pos.y > self.start+512-15 and self.phase == 2 then
             self.phase = 3
             self.speed = 0
+            mobkit.clear_queue_high(self)
+            self.object:set_velocity(vector.zero())
         elseif pos.y > self.start+256 and self.phase == 1 then
             self.phase = 2
             self.speed = 2.5
@@ -424,7 +426,7 @@ core.register_entity("cs_mobs:gaping_maw", {
             self.object:punch(self.object, nil, {damage_groups={fleshy=self.max_hp*0.1}})
         end
         if buildup then do_buildup(self, buildup)
-        elseif mobkit.is_queue_empty_high(self) then hq_maw(self, 0) end
+        elseif self.phase ~= 3 and mobkit.is_queue_empty_high(self) then hq_maw(self, 0) end
     end,
     on_punch = function (self, _, _, toolcaps)
         if mobkit.recall(self, "buildup") then return true end

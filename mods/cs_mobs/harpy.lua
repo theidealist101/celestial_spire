@@ -81,6 +81,7 @@ local function hq_attack(self, priority, target)
             core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
                 core.serialize(10*vector.direction(self.object:get_pos(), target:get_pos()+vector.new(0, 1.5, 0)))
             )
+            mobkit.make_sound(self, "attack")
             hq_roam(self, priority+1, 5)
             return true
         end
@@ -106,6 +107,9 @@ local function hq_hunt(self, priority, target)
             lq_turn2yaw(self, core.dir_to_yaw(dir), speed_factor)
         end
         update_ground(self)
+        if mobkit.timer(self, 3) then
+            mobkit.make_sound(self, "idle")
+        end
         local height = mobkit.get_stand_pos(self).y-self.ground_height
         if height < 8 and math.random()*8 > height and self.airjump_timer <= 0 then
             airjump(self, self.jump_height, speed_factor)
@@ -157,6 +161,12 @@ core.register_entity("cs_mobs:harpy", {
     end,
     armor_groups = {fleshy=100},
     animations = {stand={}},
+    sounds = {
+        idle = {{name="cs_mobs_harpy_idle1", gain=2}, {name="cs_mobs_harpy_idle2", gain=2}, {name="cs_mobs_harpy_idle3", gain=2},
+            {name="cs_mobs_harpy_idle4", gain=2}, {name="cs_mobs_harpy_idle5", gain=2}, {name="cs_mobs_harpy_idle6", gain=2}},
+        attack = {name="cs_mobs_harpy_attack", pitch={0.8, 1.2}, gain=2},
+        hurt = {name="cs_mobs_harpy_hurt", pitch={0.8, 1.2}, gain=2}
+    },
     drop = {"cs_core:heart 2", {"cs_mobs:chicken", 0.1}}
 })
 

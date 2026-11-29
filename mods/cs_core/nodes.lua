@@ -715,7 +715,7 @@ core.register_node("cs_core:spire_roof", {
 })
 
 core.register_craftitem("cs_core:goldcoin", {
-    description = "Gold Coin\n"..core.colorize("#cccccc", "Can be traded with merchants"),
+    description = "Gold Coin\n"..core.colorize("#cccccc", "Can be traded with merchants\nMerchants to be added in a future update"),
     inventory_image = "cs_core_goldcoin.png",
     stack_max = 9999
 })
