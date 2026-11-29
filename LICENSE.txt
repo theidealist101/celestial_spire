@@ -41,3 +41,7 @@ https://creativecommons.org/licenses/by-nc/4.0
 - The-trials-begin.ogg
 - The-ground-opens-up-phase1.ogg
 - Divine-light.ogg
+
+The following sounds are derived from sound effects from freesound.org and are under CC0:
+
+- 453513__kyles__room-tone-high-voltage-hum2.ogg

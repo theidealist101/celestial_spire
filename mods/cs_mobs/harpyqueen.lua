@@ -191,6 +191,7 @@ local function start_teleport(self, dest)
         rot.x = 0
         self.object:set_rotation(rot)
     end
+    mobkit.make_sound(self, "teleport")
 end
 
 local function end_teleport(self)
@@ -382,6 +383,7 @@ end
 local function hq_blast(self, priority)
     local blast, blast2
     local time = 0.5
+    local sound
     local function func()
         if time > 0 then
             time = time-self.dtime
@@ -404,8 +406,12 @@ local function hq_blast(self, priority)
                         blast2:get_luaentity().queen = self
                     end
                 end
+                sound = mobkit.make_sound(self, "blast")
             end
-        elseif not blast or not blast:is_valid() then return true end
+        elseif not blast or not blast:is_valid() then
+            core.sound_stop(sound)
+            return true
+        end
         if mobkit.is_queue_empty_low(self) then
             lq_hover(self, "cast", time <= 0)
         end
@@ -431,6 +437,7 @@ local function hq_scream(self)
     local function func()
         if not timer then
             timer = 3
+            mobkit.make_sound(self, "phase")
         end
         timer = timer-self.dtime
         if timer <= 0 then return true end
@@ -468,6 +475,7 @@ local function hq_die(self)
                 vel = {min=-pvel, max=pvel},
                 exptime = {min=0.5, max=1},
             })
+            mobkit.make_sound(self, "phase")
 			self.logic = function() end
 			start = false
 		end
@@ -579,6 +587,12 @@ core.register_entity("cs_mobs:harpyqueen", {
     die = hq_die,
     armor_groups = {fleshy=100},
     animations = {stand={}, teleport={}, cast={}, summon={}, evoke={}, leap={}, pound={}, scream={}, dab={}},
+    sounds = {
+        hurt = {name="cs_mobs_harpyqueen_hurt", gain=64, pitch={0.8, 1.2}},
+        phase = {name="cs_mobs_harpyqueen_phase", gain=64},
+        teleport = {name="cs_mobs_harpyqueen_teleport", gain=64},
+        blast = {name="453513__kyles__room-tone-high-voltage-hum2", gain=128}
+    },
     drop = queen_drops,
     bestiary = "Harpy Queen"
 })
@@ -646,7 +660,10 @@ core.register_entity("cs_mobs:thorn", {
     pound_immune = 6,
     on_activate = function (self, staticdata)
         if staticdata and staticdata ~= "" then self.time = tonumber(staticdata)
-        else self.time = math.random(60, 120) end
+        else
+            self.time = math.random(60, 120)
+            core.sound_play("default_place_node", {pos=self.object:get_pos()}, true)
+        end
     end,
     get_staticdata = function (self)
         return tostring(self.time)

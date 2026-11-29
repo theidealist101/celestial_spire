@@ -528,7 +528,7 @@ end
 
 function mobkit.make_sound(self, sound)
 	local spec = self.sounds and self.sounds[sound]
-	local param_table = { object = self.object }
+	local param_table = { object = self.object, max_hear_distance = 128 }
 
 	if type(spec) == "table" then
 		--pick random sound if it's a spec for random sounds

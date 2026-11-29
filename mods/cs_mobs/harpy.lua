@@ -162,10 +162,10 @@ core.register_entity("cs_mobs:harpy", {
     armor_groups = {fleshy=100},
     animations = {stand={}},
     sounds = {
-        idle = {{name="cs_mobs_harpy_idle1", gain=2}, {name="cs_mobs_harpy_idle2", gain=2}, {name="cs_mobs_harpy_idle3", gain=2},
-            {name="cs_mobs_harpy_idle4", gain=2}, {name="cs_mobs_harpy_idle5", gain=2}, {name="cs_mobs_harpy_idle6", gain=2}},
-        attack = {name="cs_mobs_harpy_attack", pitch={0.8, 1.2}, gain=2},
-        hurt = {name="cs_mobs_harpy_hurt", pitch={0.8, 1.2}, gain=2}
+        idle = {{name="cs_mobs_harpy_idle1", gain=16}, {name="cs_mobs_harpy_idle2", gain=16}, {name="cs_mobs_harpy_idle3", gain=16},
+            {name="cs_mobs_harpy_idle4", gain=16}, {name="cs_mobs_harpy_idle5", gain=16}, {name="cs_mobs_harpy_idle6", gain=16}},
+        attack = {name="cs_mobs_harpy_attack", pitch={0.8, 1.2}, gain=16},
+        hurt = {name="cs_mobs_harpy_hurt", pitch={0.8, 1.2}, gain=16}
     },
     drop = {"cs_core:heart 2", {"cs_mobs:chicken", 0.1}}
 })
