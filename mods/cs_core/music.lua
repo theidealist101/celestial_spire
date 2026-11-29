@@ -60,6 +60,40 @@ local function get_area(pos)
     if pos.y > 47 and pos.y < 960 and radius <= 17 then return "spire" end
 end
 
+local base_sky = core.colorspec_to_table("#61b5f5")
+local base_horizon = core.colorspec_to_table("#90d3f6")
+local black = core.colorspec_to_table("#000000")
+local black_horizon = core.colorspec_to_table("#2a1f49")
+
+local function color_lerp(a, b, n)
+    local out = {}
+    for k, v in pairs(a) do
+        out[k] = a[k]*(1-n)+b[k]*n
+    end
+    return out
+end
+
+local function actual_lerp(current, target, delta)
+    current = core.colorspec_to_table(current)
+    local dist = vector.distance(vector.new(current.r, current.g, current.b), vector.new(target.r, target.g, target.b))
+    local factor = delta*250
+    if factor > dist then return target end
+    return color_lerp(current, target, factor/dist)
+end
+
+local function update_sky(player, delta)
+    local pos = player:get_pos()
+    local spire = math.hypot(pos.x, pos.z) <= 17 and pos.y > 47
+    local empyrean = pos.y > 1000
+    local sky, stars = player:get_sky(true), player:get_stars()
+    player:set_sky({sky_color={
+        day_sky = actual_lerp(sky.sky_color.day_sky, (spire or empyrean) and black or base_sky, delta),
+        day_horizon = actual_lerp(sky.sky_color.day_horizon, spire and black or empyrean and black_horizon or base_horizon, delta)
+    }})
+    player:set_stars({day_opacity=math.min(math.max(stars.day_opacity+(empyrean and delta or -delta), 0), 1)})
+    player:set_sun({visible=not (spire or empyrean)})
+end
+
 core.register_globalstep(function(delta)
     local bosses = {}
     for _, object in pairs(core.object_refs) do
@@ -80,7 +114,8 @@ core.register_globalstep(function(delta)
             meta:set_string("area", area)
             core.sound_play(title_music[area][2], {to_player=player:get_player_name()})
             set_title(player, title_music[area][1])
-        end
+            update_sky(player, 100)
+        else update_sky(player, delta) end
         for _, boss in ipairs(bosses) do
             if vector.distance(boss[1], pos) <= 128 then
                 if boss[3] then set_music(player, boss[2]) else set_music(player) end

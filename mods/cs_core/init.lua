@@ -45,7 +45,8 @@ core.register_on_joinplayer(function(player)
     player:set_clouds({height=-64})
     core.set_timeofday(0.3)
     player:set_sky({
-        body_orbit_tilt = 15
+        body_orbit_tilt = 15,
+        auto_dim_skybox = false
     })
     player:set_lighting({
         saturation = 1.2,
