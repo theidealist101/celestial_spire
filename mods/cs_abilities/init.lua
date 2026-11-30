@@ -208,7 +208,6 @@ core.register_globalstep(function(delta)
         -- if not falling, we must be on the ground
         local vel = player:get_velocity()
         local yvel = vel.y
-        core.chat_send_all(yvel)
         if jump.yvel <= 0 and yvel == 0 and jump.attached > ATTACH_COOLDOWN then
             restock_speargun(player)
             jump.grounded = BUFFER_TIME
