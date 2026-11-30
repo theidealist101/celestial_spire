@@ -174,6 +174,16 @@ local function play_animation(player, anim)
     end
 end
 
+sfinv.override_page("sfinv:crafting", {
+	title = "Inventory",
+	get = function(self, player, context)
+		return sfinv.make_formspec(player, context, [[
+            list[current_player;main;0,0.05;8,1;]
+            list[current_player;main;0,1.2;8,3;8]
+        ]], false, "size[8,4]")
+	end
+})
+
 core.register_globalstep(function(delta)
     for _, player in ipairs(core.get_connected_players()) do
         -- initialise jump data if not already present
