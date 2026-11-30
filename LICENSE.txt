@@ -42,6 +42,15 @@ https://creativecommons.org/licenses/by-nc/4.0
 - The-ground-opens-up-phase1.ogg
 - Divine-light.ogg
 
+The following sounds are by theidealist and are under CC BY-SA 4.0:
+
+- cs_mobs_harpy_idle1.ogg to cs_mobs_harpy_idle6.ogg
+- cs_mobs_harpy_hurt.ogg
+- cs_mobs_harpy_attack.ogg
+- cs_mobs_harpyqueen_hurt.ogg
+- cs_mobs_harpyqueen_phase.ogg
+- cs_mobs_harpyqueen_teleport.ogg
+
 The following sounds are derived from sound effects from freesound.org and are under CC0:
 
 - 453513__kyles__room-tone-high-voltage-hum2.ogg
@@ -51,6 +60,7 @@ The following sounds are derived from sound effects from freesound.org and are u
 - 541975__16bitstudios__grappling-hook.ogg
 - 276964__gfl7__m4a1-or-m16-reload-sound.ogg
 - 244982__ani_music__wing-flap-flag-flapping-5a.ogg and others derived from it
+- 537938__belanhud__suck.ogg
 
 And from freesound.org under CC BY 4.0:
 

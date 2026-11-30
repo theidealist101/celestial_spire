@@ -23,12 +23,15 @@ local function speargun_use(itemstack, user, pointed)
 end
 
 local function restock_speargun(player)
+    local done
     local inv = player:get_inventory()
     for l, list in pairs(inv:get_lists()) do for i, item in ipairs(list) do
         if item:get_name() == "cs_abilities:speargun_empty" then
             inv:set_stack(l, i, ItemStack("cs_abilities:speargun"))
+            done = true
         end
     end end
+    if done then core.sound_play("276964__gfl7__m4a1-or-m16-reload-sound", {object=player, pitch=math.random()*0.2+0.9}, true) end
 end
 
 local function spear_particles(gunspear, conveyor, delta)

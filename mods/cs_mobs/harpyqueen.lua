@@ -598,7 +598,7 @@ core.register_entity("cs_mobs:harpyqueen", {
         phase = {name="cs_mobs_harpyqueen_phase", gain=64},
         teleport = {name="cs_mobs_harpyqueen_teleport", gain=64},
         blast = {name="453513__kyles__room-tone-high-voltage-hum2", gain=128},
-        charge = {name="276964__gfl7__m4a1-or-m16-reload-sound", gain=64},
+        charge = {name="537938__belanhud__suck", gain=64},
         pound = {name="244259__j0rd4nkzf__fall-on-carpet4", gain=128},
         jump = {name="244982__ani_music__wing-flap-flag-flapping-5a_mighty", gain=64, pitch={0.9, 1.1}},
         hover = {name="833076__zeltbolt__status_breeze_mighty", gain=64, pitch={0.9, 1.1}}

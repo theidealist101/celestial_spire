@@ -24,10 +24,11 @@ local function start_pound(_, player, pointed)
             return
         end
     end
-    pound_data[player] = 3-player:get_velocity().y*0.2
+    local yvel = player:get_velocity().y
+    pound_data[player] = 3-math.min(yvel, 0)*0.2
     enemy_data[player] = {}
-    player:add_velocity(vector.new(0, POUND_SPEED, 0))
-    core.sound_play("276964__gfl7__m4a1-or-m16-reload-sound", {object=player, pitch=math.random()*0.2+0.9}, true)
+    player:add_velocity(vector.new(0, POUND_SPEED-yvel, 0))
+    core.sound_play("537938__belanhud__suck", {object=player, pitch=math.random()*0.2+0.9}, true)
     return ItemStack("cs_abilities:trident_charged")
 end
 
@@ -63,6 +64,7 @@ local function end_pound(player, skip_slam, skip_ground)
     if not skip_ground then
         celestial_spire.ground(player)
         player:add_velocity(vector.new(0, JUMP_SPEED-player:get_velocity().y, 0))
+        player:set_pos(player:get_pos()+vector.new(0, 0.1, 0))
         local gain = pound_data[player]*0.05
         local index = ""
         if gain > 2 then gain = gain*0.25; index = "4"

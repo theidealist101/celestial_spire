@@ -200,7 +200,7 @@ core.register_globalstep(function(delta)
         if jump.buffer > 0 and buffer <= 0 then
             jump.expired = false
             if gliding >= 10 then gliding = 0 end
-        elseif gliding >= 10 and not keypress then gliding = 0
+        elseif gliding >= 10 and (not keypress or is_pounding(player)) then gliding = 0
         elseif gliding < GLIDE_COOLDOWN then gliding = gliding+delta end
         if jumping <= 0 and jump.jumping > 0 and buffer > 0 then jump.expired = true end
         if player:get_attach() then jump.attached = 0 else jump.attached = jump.attached+delta end
@@ -208,14 +208,18 @@ core.register_globalstep(function(delta)
         -- if not falling, we must be on the ground
         local vel = player:get_velocity()
         local yvel = vel.y
+        core.chat_send_all(yvel)
         if jump.yvel <= 0 and yvel == 0 and jump.attached > ATTACH_COOLDOWN then
             restock_speargun(player)
             jump.grounded = BUFFER_TIME
             jump.airjump = 1
-            jump.expired = false
+            if jump.yvel < 0 then jump.expired = false end
             if gliding >= 10 then gliding = 0; jump.expired = true end
             set_animation(player, "ground")
-            end_pound(player)
+            if end_pound(player) then
+                jump.expired = true
+                core.after(0.1, function() jump.expired = false end)
+            end
         else
             jump.grounded = jump.grounded-delta
             set_animation(player, gliding >= 10 and "glide" or "air")
@@ -241,7 +245,7 @@ core.register_globalstep(function(delta)
                 end_pound(player, true, true)
 
             -- otherwise, start gliding
-            elseif gliding >= GLIDE_COOLDOWN and celestial_spire.has_ability(player, "glide") then
+            elseif gliding >= GLIDE_COOLDOWN and gliding < 10 and celestial_spire.has_ability(player, "glide") then
                 gliding = 10
                 if jump.gliding < 10 and yvel < GLIDE_FALL-1 then
                     player:add_velocity(vector.new(0, GLIDE_FALL-1-yvel, 0))
