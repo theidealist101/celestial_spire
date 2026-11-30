@@ -50,7 +50,9 @@ The following sounds are derived from sound effects from freesound.org and are u
 - 541224__karinalarasart__bubble-bath.ogg
 - 541975__16bitstudios__grappling-hook.ogg
 - 276964__gfl7__m4a1-or-m16-reload-sound.ogg
+- 244982__ani_music__wing-flap-flag-flapping-5a.ogg and others derived from it
 
 And from freesound.org under CC BY 4.0:
 
 - 62266__kijjaz__20081102kijjaz-mediumrecordcracklessynthesis-01.ogg
+- 833076__zeltbolt__status_breeze.ogg and others derived from it

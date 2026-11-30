@@ -22,7 +22,7 @@ Hit enemies with the trident to deal damage to them.
 
 You can also use the trident in midair to charge it, dashing downwards.
 Landing on enemies with a charged trident will deal damage to them,
-depending on how long you've been falling with it.
+depending on how long it's been charged.
 Landing on the ground will deal damage to enemies around you in the same way.]],
 
     airjump = [[Your wings gained new strength!
@@ -218,7 +218,7 @@ core.register_globalstep(function(delta)
             end_pound(player)
         else
             jump.grounded = jump.grounded-delta
-            set_animation(player, "air")
+            set_animation(player, gliding >= 10 and "glide" or "air")
             if jump.attached > ATTACH_RELOAD then restock_speargun(player) end
         end
         jump.yvel = yvel
@@ -249,8 +249,6 @@ core.register_globalstep(function(delta)
                 end_pound(player, true, true)
             end
         end
-
-        if gliding >= 10 then set_animation(player, "glide") end
 
         -- change physics values if jumping
         local gravity

@@ -37,6 +37,7 @@ local function airjump(self, height, speed_factor)
     self.object:set_velocity(vel)
     self.wings:stop_animation()
     self.wings:play_animation("airjump", {speed=2, loop=false, blend=0.2})
+    mobkit.make_sound(self, "jump")
     mobkit.lq_idle(self, 0.5)
 end
 
@@ -76,6 +77,9 @@ local function hq_attack(self, priority, target)
     local time = 1
     local function func()
         if not mobkit.is_alive(target) then return true end
+        if time == 1 then
+            mobkit.make_sound(self, "hover")
+        end
         time = time-self.dtime
         if time <= 0 then
             core.add_entity(self.object:get_pos(), "cs_mobs:harpy_orb",
@@ -165,7 +169,9 @@ core.register_entity("cs_mobs:harpy", {
         idle = {{name="cs_mobs_harpy_idle1", gain=16}, {name="cs_mobs_harpy_idle2", gain=16}, {name="cs_mobs_harpy_idle3", gain=16},
             {name="cs_mobs_harpy_idle4", gain=16}, {name="cs_mobs_harpy_idle5", gain=16}, {name="cs_mobs_harpy_idle6", gain=16}},
         attack = {name="cs_mobs_harpy_attack", pitch={0.8, 1.2}, gain=16},
-        hurt = {name="cs_mobs_harpy_hurt", pitch={0.8, 1.2}, gain=16}
+        hurt = {name="cs_mobs_harpy_hurt", pitch={0.8, 1.2}, gain=16},
+        jump = {name="244982__ani_music__wing-flap-flag-flapping-5a", pitch={0.9, 1.1}},
+        hover = {name="833076__zeltbolt__status_breeze", pitch={0.9, 1.1}}
     },
     drop = {"cs_core:heart 2", {"cs_mobs:chicken", 0.1}}
 })

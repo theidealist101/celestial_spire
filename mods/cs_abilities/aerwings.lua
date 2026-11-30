@@ -35,7 +35,12 @@ local function set_animation(player, anim)
     if airjump_data[player] and airjump_data[player] > 0 then return end
     if anim_data[player] ~= anim then
         anim_data[player] = anim
-        if anim == "airjump" then airjump_data[player] = 0.5 end
+        if anim == "airjump" then
+            airjump_data[player] = 0.5
+            core.sound_play("244982__ani_music__wing-flap-flag-flapping-5a", {object=player, pitch=math.random()*0.2+0.9}, true)
+        elseif anim == "glide" then
+            core.sound_play("833076__zeltbolt__status_breeze", {object=player, pitch=math.random()*0.2+0.9}, true)
+        end
         for _, object in ipairs(player:get_children()) do
             if object:get_luaentity().name == "cs_abilities:aerwings" then
                 object:stop_animation()
