@@ -177,7 +177,7 @@ core.register_entity("cs_mobs:harpy", {
 })
 
 core.register_craftitem("cs_mobs:chicken", {
-    description = "Chicken\n"..core.colorize("#cccccc", "Heals 12 HP"), --may contain harpy
+    description = "Chicken\n"..core.colorize("#cccccc", "Heals 12 HP\nMay contain harpy"),
     inventory_image = "cs_mobs_chicken.png",
     on_use = core.item_eat(12)
 })
