@@ -222,6 +222,17 @@ function celestial_spire.register_mimic(nodename, defs, actual_name)
             self.object:remove()
         end
     })
+    if defs.awaken then core.register_abm({
+        nodenames = {actual_name},
+        interval = 1,
+        chance = 100,
+        action = function (pos, node)
+            for object in core.objects_inside_radius(pos, 64) do
+                if object:is_player() then activate_mimic(pos, node); return end
+            end
+            core.remove_node(pos)
+        end
+    }) end
 end
 
 celestial_spire.register_entry({
@@ -236,7 +247,8 @@ They can be found in various shapes, but fortunately they are stupid. They will 
 celestial_spire.register_mimic("cs_core:crate", {
     on_death = function (self)
         celestial_spire.do_crate_drop(self.object:get_pos())
-    end
+    end,
+    awaken = true
 })
 
 celestial_spire.register_spawn({
@@ -251,7 +263,8 @@ celestial_spire.register_mimic("cs_core:goldpile", {
     tiles = {"cs_core_goldpile.png^[multiply:#ffe0c0"},
     on_death = function (self)
         celestial_spire.do_crate_drop(self.object:get_pos(), true)
-    end
+    end,
+    awaken = true
 })
 
 celestial_spire.register_spawn({

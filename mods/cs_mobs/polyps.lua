@@ -207,12 +207,11 @@ celestial_spire.register_spawn({
         local interval = 0.5
         local players = core.get_connected_players()
         if #valid_spawns <= 0 or math.random() >= delta*#players/interval then return end
-        core.chat_send_all(dump(polyps))
         local pos = valid_spawns[math.random(#valid_spawns)]
         if not core.get_node_or_nil(pos) or polyp_in_range(pos, 64) then return end
         for object in core.objects_inside_radius(pos, 64) do if object then
             local entity = object:get_luaentity()
-            if object:is_player() or entity and entity.name == "cs_mobs:polyp" then if entity then core.chat_send_all(entity.name) end return end
+            if object:is_player() or entity and entity.name == "cs_mobs:polyp" then --[[if entity then core.chat_send_all(entity.name) end]] return end
         end end
         return pos, spawn_rots[pos]
     end
