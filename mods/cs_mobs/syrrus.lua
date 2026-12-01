@@ -245,7 +245,7 @@ core.register_entity("cs_mobs:chaos_vortex", {
     animations = {stand={}, aggro={}, attack={loop=false}},
     drop = {{"cs_mobs:volt_orb", 0.2}},
     sounds = {
-        idle = {name="62266__kijjaz__20081102kijjaz-mediumrecordcracklessynthesis-01", gain=1, loop=true},
+        idle = {name="62266__kijjaz__20081102kijjaz-mediumrecordcracklessynthesis-01", gain=0.5, loop=true},
         hurt = "398274__flashtrauma__electricity_short",
         attack = "398274__flashtrauma__electricity"
     }

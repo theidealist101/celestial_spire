@@ -243,7 +243,7 @@ celestial_spire.register_spawn({
     spawntype = "spire",
     entity = "cs_mobs:crate_mimic_inactive",
     spawn_on = "cs_core:spire_bricks",
-    weight = 0.5,
+    weight = 0.3,
     min_height = 45
 })
 
@@ -258,7 +258,7 @@ celestial_spire.register_spawn({
     spawntype = "spire",
     entity = "cs_mobs:goldpile_mimic_inactive",
     spawn_on = "cs_core:spire_bricks",
-    weight = 0.8,
+    weight = 0.5,
     min_height = 45
 })
 

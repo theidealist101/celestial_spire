@@ -55,7 +55,7 @@ local function get_area(pos)
     if (pos.y < 30 and vector.distance(pos, celestial_spire.worldspawn) <= 12) then return end --worldspawn is neutral
     local radius = math.hypot(pos.x, pos.z)
     local exposed = not core.raycast(pos+up, pos+up*32, false):next()
-    if pos.y > 1020 and (radius > 17 or exposed) then return "empyrean" end
+    if pos.y > 1010 and (radius > 17 or exposed) then return "empyrean" end
     if pos.y >= 0 and pos.y < 100 and radius > 32 then return "cloudlands" end
     if pos.y > 47 and pos.y < 960 and radius <= 17 then return "spire" end
 end

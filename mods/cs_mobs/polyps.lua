@@ -23,6 +23,7 @@ local function hq_attack(self, priority)
             if bomb then
                 local dir = vector2.random_direction()
                 bomb:set_velocity(10*vector.normalize(vector.rotate(vector.new(dir.x, dir.y, 1), rot)+up*0.5))
+                mobkit.make_sound(self, "belch")
             end
         end
         if mobkit.is_queue_empty_low(self) then
@@ -36,7 +37,7 @@ local storage = core.get_mod_storage()
 local polyps = core.deserialize(storage:get_string("polyps")) or {}
 
 local function add_polyp(pos)
-    pos = core.serialize(pos)
+    pos = core.serialize(vector.round(pos))
     if table.indexof(polyps, pos) <= 0 then
         table.insert(polyps, pos)
         storage:set_string("polyps", core.serialize(polyps))
@@ -44,7 +45,7 @@ local function add_polyp(pos)
 end
 
 local function remove_polyp(pos)
-    pos = core.serialize(pos)
+    pos = core.serialize(vector.round(pos))
     local index = table.indexof(polyps, pos)
     if index > 0 then
         table.remove(polyps, index)
@@ -87,6 +88,7 @@ core.register_entity("cs_mobs:polyp", {
     on_step = mobkit.stepfunc,
     get_staticdata = mobkit.statfunc,
     logic = function (self)
+        if not self.sound then self.sound = mobkit.make_sound(self, "idle") end
         self.object:set_velocity(vector.zero())
         local properties = self.object:get_properties()
         local pos = self.object:get_pos()
@@ -126,6 +128,9 @@ core.register_entity("cs_mobs:polyp", {
     on_death = function (self)
         remove_polyp(self.object:get_pos())
     end,
+    on_deactivate = function (self)
+        if self.sound then core.sound_stop(self.sound) end
+    end,
     die = function (self)
         local pos = self.object:get_pos()
         local box = self.object:get_properties().collisionbox
@@ -139,7 +144,11 @@ core.register_entity("cs_mobs:polyp", {
     attack = {range=3, damage_groups={fleshy=10}},
     armor_groups = {fleshy=100},
     animations = {stand={}},
-    drop = {"cs_core:heart 10"}
+    drop = {"cs_core:heart 10"},
+    sounds = {
+        idle = {name="238163__hitrison__gurgling-sound-longwetgross", gain=4, loop=true},
+        belch = {name="238163__hitrison__gurgling-sound-longwetgross_belch", gain=4, pitch={0.9, 1.1}}
+    }
 })
 
 local dirs = {
@@ -181,6 +190,11 @@ core.register_abm({
             table.remove(valid_spawns, table.indexof(valid_spawns, pos))
             spawn_rots[pos] = nil
         end
+        for object in core.objects_inside_radius(pos, 8) do
+            local entity = object:get_luaentity()
+            if entity and entity.name == "cs_mobs:polyp" then return end
+        end
+        remove_polyp(pos)
     end
 })
 
@@ -193,6 +207,7 @@ celestial_spire.register_spawn({
         local interval = 0.5
         local players = core.get_connected_players()
         if #valid_spawns <= 0 or math.random() >= delta*#players/interval then return end
+        core.chat_send_all(dump(polyps))
         local pos = valid_spawns[math.random(#valid_spawns)]
         if not core.get_node_or_nil(pos) or polyp_in_range(pos, 64) then return end
         for object in core.objects_inside_radius(pos, 64) do if object then
@@ -406,13 +421,16 @@ core.register_entity("cs_mobs:gaping_maw", {
     logic = function (self)
         local pos = self.object:get_pos()
         local buildup = mobkit.recall(self, "buildup")
-        if not buildup and self.phase ~= 3 then for object in core.objects_inside_radius(pos, 64) do
-            local opos = object:get_pos()
-            if object ~= self.object and math.hypot(opos.x-pos.x, opos.z-pos.z) < 17
-            and opos.y >= math.min(self.start, pos.y-2) and opos.y < pos.y then
-                object:punch(self.object, nil, self.attack)
+        if not buildup and self.phase ~= 3 then
+            if not self.sound then self.sound = mobkit.make_sound(self, "idle") end
+            for object in core.objects_inside_radius(pos, 64) do
+                local opos = object:get_pos()
+                if object ~= self.object and math.hypot(opos.x-pos.x, opos.z-pos.z) < 17
+                and opos.y >= math.min(self.start, pos.y-2) and opos.y < pos.y then
+                    object:punch(self.object, nil, self.attack)
+                end
             end
-        end end
+        end
         if not mobkit.timer(self, 1) or celestial_spire.vitals(self) then return end
         if pos.y > self.start+512-20 and self.phase == 2 then
             self.phase = 3
@@ -424,6 +442,7 @@ core.register_entity("cs_mobs:gaping_maw", {
             self.speed = 2.5
         elseif self.phase == 3 then
             self.object:punch(self.object, nil, {damage_groups={fleshy=self.max_hp*0.1}})
+            if self.sound then core.sound_stop(self.sound); self.sound = nil end
         end
         if buildup then do_buildup(self, buildup)
         elseif self.phase ~= 3 and mobkit.is_queue_empty_high(self) then hq_maw(self, 0) end
@@ -442,6 +461,9 @@ core.register_entity("cs_mobs:gaping_maw", {
     on_death = function ()
         storage:set_string("maw", "")
     end,
+    on_deactivate = function (self)
+        if self.sound then core.sound_stop(self.sound) end
+    end,
     die = function (self)
         local pos = self.object:get_pos()
         for _ = 1, 200 do
@@ -456,7 +478,10 @@ core.register_entity("cs_mobs:gaping_maw", {
     attack = {range=1.5, damage_groups={fleshy=1000}},
     armor_groups = {fleshy=100},
     animations = {stand={}},
-    drop = maw_drops
+    drop = maw_drops,
+    sounds = {
+        idle = {name="238163__hitrison__gurgling-sound-longwetgross_mighty", gain=8, loop=true},
+    }
 })
 
 celestial_spire.register_entry({

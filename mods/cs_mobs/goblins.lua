@@ -159,7 +159,7 @@ core.register_entity("cs_mobs:hewling", {
 celestial_spire.register_spawn({
     entity = "cs_mobs:hewling",
     spawn_on = "cs_core:spire_bricks",
-    weight = 0.5,
+    weight = 0.2,
     max_dist = 16
 })
 
@@ -167,7 +167,7 @@ celestial_spire.register_spawn({
     spawntype = "spire",
     entity = "cs_mobs:hewling",
     spawn_on = {"cs_core:spire_bricks", "cs_mobs:spire_bricks_cracked"},
-    weight = 2
+    weight = 1
 })
 
 celestial_spire.register_entry({
