@@ -7,4 +7,18 @@ As the last of the winged aerfolk, whose civilisation was destroyed by blight, i
 
 All code by theidealist except a few libraries (see the license file for details), all textures, models and music solely by theidealist, some sounds from Minetest Game. No AI was used to make this. Made for Luanti 5.18.
 
-Todo before submission: sounds for thornbacks, polyps, revenants, and the maw, maybe for goblins and hewlings too; formspecs for inventory and probably also for lore tablets and gaining abilities; if there's time, add a bestiary or other equipment
+To do before submission
+-----------------------
+
+* Lore tablets and ability gaining NEED to appear in the HUD, currently they're just chat messages
+* Sounds for revenants, maybe for goblin variants too which just have footstep sounds right now
+* Playtesting and debugging (that's where you come in, please give me feedback after playing this)
+
+Planned for the future
+----------------------
+
+* More chest loot other than ambrosia, like useful equipment
+* I really want to add a bestiary, you can even see all the entries in the code
+* Merchants in the tower that you can buy stuff from
+* The final area and bosses of course
+* Maybe an expansion of the starting island and an extra boss in the Cloudlands somewhere
