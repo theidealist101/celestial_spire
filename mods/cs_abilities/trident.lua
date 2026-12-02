@@ -46,10 +46,8 @@ local function end_pound(player, skip_slam, skip_ground)
     local pos = player:get_pos()
     if not is_pounding(player) or not height_data[player] or height_data[player] <= pos.y then restock_tridents(player); return end
     local pound = pound_scaling(player)
-    core.chat_send_all(pound)
     if not skip_slam then
         local radius = 0.7*(pound+20-math.sqrt(pound*pound+400))
-        core.chat_send_all(radius)
         for object in core.objects_inside_radius(pos, radius) do
             if object ~= player and (object:is_player() or table.indexof(pound_immune, object:get_luaentity().name) < 0)
             and table.indexof(enemy_data[player], object) < 0 then
