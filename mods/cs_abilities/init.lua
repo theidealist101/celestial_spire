@@ -21,8 +21,8 @@ local ability_text = {
 Hit enemies with the trident to deal damage to them.
 
 You can also use the trident in midair to charge it, dashing downwards.
-Landing on enemies with a charged trident will deal damage to them,
-depending on how long it's been charged.
+Landing on enemies with a charged trident will deal damage to them;
+the longer it's charged, the more damage it deals.
 Landing on the ground will deal damage to enemies around you in the same way.]],
 
     airjump = [[Your wings gained new strength!

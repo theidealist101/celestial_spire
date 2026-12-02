@@ -18,7 +18,7 @@ end
 local function start_pound(_, player, pointed)
     if player:get_attach() then return end
     local pos = player:get_pos()
-    for p in core.raycast(pos, pos+vector.new(0, -2, 0)) do
+    for p in core.raycast(pos, pos+vector.new(0, -4, 0)) do
         if p.type == "node" then
             core.item_place(ItemStack(""), player, pointed)
             return

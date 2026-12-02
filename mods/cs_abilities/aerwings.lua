@@ -89,7 +89,7 @@ core.register_globalstep(function()
 end)
 
 core.register_craftitem("cs_abilities:ambrosia", {
-    description = "Ambrosia\n"..core.colorize("#cccccc", "Increases max HP by 2"),
+    description = "Ambrosia\n"..core.colorize("#cccccc", "Increases max HP by 2 when consumed"),
     inventory_image = "cs_abilities_ambrosia.png",
     stack_max = 9999,
     on_drop = function () end, --you gotta collect your upgrades yourself

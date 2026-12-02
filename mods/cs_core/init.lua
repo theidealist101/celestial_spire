@@ -88,7 +88,7 @@ local function clamp_chunk_pos(pos, size)
 end
 
 local rand = PcgRandom(core.get_mapgen_setting("seed"))
-local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*500), 40)
+local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*450), 40)
 local nest_pos = clamp_chunk_pos(vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40), 16)
 celestial_spire.worldspawn = vector.new(nest_pos.x, 17, nest_pos.y)
 

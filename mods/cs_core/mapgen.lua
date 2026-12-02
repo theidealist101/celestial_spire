@@ -100,7 +100,7 @@ end
 local rand = PcgRandom(core.get_mapgen_setting("seed"))
 
 local airjump_angle = rand:next(1, 100)*0.02*math.pi
-local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(airjump_angle)*500), 40)
+local airjump_ruins = clamp_chunk_pos(vector2.round(vector2.from_angle(airjump_angle)*450), 40)
 local nest_pos = clamp_chunk_pos(vector2.round(airjump_ruins+vector2.from_angle(rand:next(1, 100)*0.02*math.pi)*40), 16)
 -- this has to be first so other scripts can easily figure it out themselves
 
