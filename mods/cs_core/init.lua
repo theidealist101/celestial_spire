@@ -99,7 +99,7 @@ local function fix_light()
 end
 
 core.register_on_newplayer(function(player)
-    player:get_meta():set_string("respawn", core.serialize(celestial_spire.worldspawn))
+    celestial_spire.set_respawn(player, celestial_spire.worldspawn)
     player:set_pos(celestial_spire.worldspawn)
     fix_light()
 end)

@@ -13,17 +13,23 @@ core.register_node("cs_core:campfire_lit", {
     selection_box = {type="fixed", fixed={-0.375, -0.5, -0.375, 0.375, 0.25, 0.375}},
     sounds = sounds.node_sound_wood_defaults(),
     groups = {choppy=1, not_in_creative_inventory=1},
-    infotext = "Set respawn point",
+    infotext = "Set or remove respawn point",
     drop = "cs_core:campfire",
     on_rightclick = function (pos, _, player)
-        celestial_spire.set_respawn(player, pos)
+        if vector.equals(celestial_spire.get_respawn(player), pos) then
+            celestial_spire.set_respawn(player)
+            core.chat_send_player(player:get_player_name(), core.colorize("#00ff00", "Respawn point removed!"))
+            core.swap_node(pos, {name="cs_core:campfire"})
+        else
+            celestial_spire.set_respawn(player, pos)
+            core.chat_send_player(player:get_player_name(), core.colorize("#00ff00", "Respawn point set!"))
+        end
         --player:set_hp(100000)
-        core.chat_send_player(player:get_player_name(), core.colorize("#00ff00", "Respawn point set!"))
         core.get_node_timer(pos):start(1)
     end,
     on_timer = function (pos)
         for _, player in ipairs(core.get_connected_players()) do
-            if vector.equals(core.deserialize(player:get_meta():get("respawn")), pos) then return true end
+            if vector.equals(celestial_spire.get_respawn(player), pos) then return true end
         end
         core.swap_node(pos, {name="cs_core:campfire"})
         return true
@@ -44,7 +50,7 @@ core.register_node("cs_core:campfire", {
     selection_box = {type="fixed", fixed={-0.375, -0.5, -0.375, 0.375, 0.25, 0.375}},
     sounds = sounds.node_sound_wood_defaults(),
     groups = {choppy=1},
-    infotext = "Set respawn point",
+    infotext = "Set or remove respawn point",
     on_rightclick = function (pos, _, player)
         celestial_spire.set_respawn(player, pos)
         --player:set_hp(100000)
@@ -54,8 +60,8 @@ core.register_node("cs_core:campfire", {
     end,
     on_timer = function (pos)
         for _, player in ipairs(core.get_connected_players()) do
-            local respawn = player:get_meta():get("respawn")
-            if respawn and vector.equals(core.deserialize(respawn), pos) then
+            local respawn = celestial_spire.get_respawn(player)
+            if respawn and vector.equals(respawn, pos) then
                 core.swap_node(pos, {name="cs_core:campfire_lit"})
                 return true
             end
@@ -75,13 +81,22 @@ core.register_abm({
 })
 
 function celestial_spire.set_respawn(player, pos)
-    player:get_meta():set_string("respawn", core.serialize(pos))
+    player:get_meta():set_string("respawn", pos and core.serialize(pos))
+end
+
+function celestial_spire.get_respawn(player)
+    local out = player:get_meta():get("respawn")
+    return out and core.deserialize(out) or celestial_spire.worldspawn, not out
 end
 
 core.register_on_respawnplayer(function(player)
-    local respawn = player:get_meta():get("respawn")
+    local respawn, missing = celestial_spire.get_respawn(player)
     if respawn then
-        player:set_pos(core.deserialize(respawn))
+        player:set_pos(respawn)
+        if missing then
+            core.chat_send_player(player:get_player_name(), core.colorize("#ffff00", "No respawn point, returning to world spawn"))
+            celestial_spire.set_respawn(player, celestial_spire.worldspawn)
+        end
         return true
     end
 end)
