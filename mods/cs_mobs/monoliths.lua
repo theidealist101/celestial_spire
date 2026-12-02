@@ -85,7 +85,7 @@ core.register_decoration({
     deco_type = "simple",
     place_on = "cs_core:grass",
     sidelen = 8,
-    fill_ratio = 0.0005,
+    fill_ratio = 0.0002,
     y_min = 0,
     y_max = 32,
     decoration = "cs_mobs:goblin_monolith",

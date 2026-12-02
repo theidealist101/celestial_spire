@@ -1,7 +1,7 @@
 local POUND_SPEED = -30
 local JUMP_SPEED = 18
 
-local pound_data = {}
+local height_data = {}
 local enemy_data = {}
 
 table.indexof = table.indexof
@@ -18,14 +18,13 @@ end
 local function start_pound(_, player, pointed)
     if player:get_attach() then return end
     local pos = player:get_pos()
-    for p in core.raycast(pos, pos+vector.new(0, -4, 0)) do
+    for p in core.raycast(pos, pos+vector.new(0, -2, 0)) do
         if p.type == "node" then
             core.item_place(ItemStack(""), player, pointed)
             return
         end
     end
     local yvel = player:get_velocity().y
-    pound_data[player] = 3-math.min(yvel, 0)*0.2
     enemy_data[player] = {}
     player:add_velocity(vector.new(0, POUND_SPEED-yvel, 0))
     core.sound_play("537938__belanhud__suck", {object=player, pitch=math.random()*0.2+0.9}, true)
@@ -34,15 +33,27 @@ end
 
 local pound_immune = {"__builtin:item", "cs_abilities:aerwings"}
 
+local function pound_scaling(player)
+    local height = height_data[player]-player:get_pos().y
+    return math.min(0.7*height^1.3, 100)
+end
+
+local function is_pounding(player)
+    return not player:get_attach() and player:get_wielded_item():get_name() == "cs_abilities:trident_charged"
+end
+
 local function end_pound(player, skip_slam, skip_ground)
-    if not pound_data[player] or pound_data[player] <= 0 then restock_tridents(player); return end
+    local pos = player:get_pos()
+    if not is_pounding(player) or not height_data[player] or height_data[player] <= pos.y then restock_tridents(player); return end
+    local pound = pound_scaling(player)
+    core.chat_send_all(pound)
     if not skip_slam then
-        local pos = player:get_pos()
-        local radius = pound_data[player]*0.5
+        local radius = 0.7*(pound+20-math.sqrt(pound*pound+400))
+        core.chat_send_all(radius)
         for object in core.objects_inside_radius(pos, radius) do
             if object ~= player and (object:is_player() or table.indexof(pound_immune, object:get_luaentity().name) < 0)
             and table.indexof(enemy_data[player], object) < 0 then
-                object:punch(player, nil, {damage_groups={fleshy=pound_data[player]}}, vector.direction(pos, object:get_pos()))
+                object:punch(player, nil, {damage_groups={fleshy=pound}}, vector.direction(pos, object:get_pos()))
             end
         end
         core.add_particlespawner({
@@ -64,8 +75,8 @@ local function end_pound(player, skip_slam, skip_ground)
     if not skip_ground then
         celestial_spire.ground(player)
         player:add_velocity(vector.new(0, JUMP_SPEED-player:get_velocity().y, 0))
-        player:set_pos(player:get_pos()+vector.new(0, 0.1, 0))
-        local gain = pound_data[player]*0.05
+        player:set_pos(pos+vector.new(0, 0.1, 0))
+        local gain = pound*0.05
         local index = ""
         if gain > 2 then gain = gain*0.25; index = "4"
         elseif gain > 1 then gain = gain*0.5; index = "2" end
@@ -75,13 +86,9 @@ local function end_pound(player, skip_slam, skip_ground)
         )
     end
     restock_tridents(player)
-    pound_data[player] = -10
+    height_data[player] = pos.y
     enemy_data[player] = {}
     return true
-end
-
-local function is_pounding(player)
-    return pound_data[player] and pound_data[player] > 0
 end
 
 core.register_node("cs_abilities:trident", {
@@ -118,28 +125,19 @@ core.register_on_joinplayer(function(player)
     restock_tridents(player)
 end)
 
-core.register_globalstep(function(delta)
-    for player, t in pairs(pound_data) do if player then
-        local item_name = player:get_wielded_item():get_name()
-        if player:get_attach() or item_name ~= "cs_abilities:trident_charged" and item_name ~= "cs_abilities:trident" then
-            pound_data[player] = 0
-            t = 0
-            restock_tridents(player)
-        end
-        if t ~= 0 then
-            pound_data[player] = t+delta*30
-            if t < 0 and pound_data[player] > 0 then pound_data[player] = 0 end
-        end
-        if t > 7 then
-            local pos = player:get_pos()
-            --if mobkit.get_terrain_height(pos, 3, -1) then return end
+core.register_globalstep(function()
+    for _, player in ipairs(core.get_connected_players()) do
+        local pos = player:get_pos()
+        local yvel = player:get_velocity().y
+        local falling = yvel <= 0 and (yvel < -10 or yvel == 0 or player:get_physics_override().gravity > 0)
+        height_data[player] = math.max(falling and height_data[player] or pos.y, pos.y)
+        if is_pounding(player) then
             for object in core.objects_inside_radius(pos, 3) do
                 if object ~= player and table.indexof(enemy_data[player], object) < 0
                 and (object:is_player() or table.indexof(pound_immune, object:get_luaentity().name) < 0) then
                     local immune = not object:is_player() and object:get_luaentity().pound_immune
                     if not immune then
-                        --core.chat_send_all(pound_data[player])
-                        object:punch(player, nil, {damage_groups={fleshy=pound_data[player]}},
+                        object:punch(player, nil, {damage_groups={fleshy=pound_scaling(player)}},
                             vector.direction(player:get_pos(), object:get_pos())
                         )
                         end_pound(player, true)
@@ -149,18 +147,17 @@ core.register_globalstep(function(delta)
                     end
                 end
             end
-        end
-    end end
+        else restock_tridents(player) end
+    end
 end)
 
 core.register_on_player_hpchange(function(player, hp_change, reason)
     local attach = player:get_attach()
-    --core.chat_send_all(dump(pound_data[player]))
-    if (pound_data[player] and pound_data[player] ~= 0 or attach) and hp_change < 0 and reason.type == "punch" then
-        if reason.object and (attach or pound_data[player] > 0 and table.indexof(enemy_data[player], reason.object) < 0) then
+    if is_pounding(player) and hp_change < 0 and reason.type == "punch" then
+        if reason.object and (attach or table.indexof(enemy_data[player], reason.object) < 0) then
             if not attach then table.insert(enemy_data[player], reason.object) end
             reason.object:punch(
-                player, nil, {damage_groups={fleshy=attach and 7 or pound_data[player]}},
+                player, nil, {damage_groups={fleshy=attach and 7 or pound_scaling(player)}},
                 vector.direction(player:get_pos(), reason.object:get_pos())
             )
         end

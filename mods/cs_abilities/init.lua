@@ -20,22 +20,31 @@ local ability_text = {
     trident = [[You acquired the trident!
 Hit enemies with the trident to deal damage to them.
 
-You can also use the trident in midair to charge it, dashing downwards.
+You can also use the trident while in midair to charge it, dashing downwards.
 Landing on enemies with a charged trident will deal damage to them;
-the longer it's charged, the more damage it deals.
+the further you fall, the more damage it deals.
 Landing on the ground will deal damage to enemies around you in the same way.]],
 
     airjump = [[Your wings gained new strength!
-You can now flap your wings and jump once in midair.]],
+You can now flap your wings and jump once in midair.
+
+By staying in the air longer, you can cross wide gaps
+and deal much more damage with the trident on both grounded and aerial enemies.]],
 
     speargun = [[You acquired the speargun!
+Grapple onto walls, or enemies, or even in midair.
+
 Use the speargun to shoot a damaging harpoon in the direction you're facing.
 Once the harpoon hits something or goes a certain distance, it pulls you to it.
 The speargun reloads immediately when you land on the ground or hit something with a harpoon,
 but when you harpoon in midair, it takes a few seconds to reload.]],
 
     glide = [[Your wings gained new strength!
-You can now extend your wings to glide, falling slowly and moving more quickly.]]
+You can now extend your wings to glide, falling slowly and moving more quickly.
+
+In combination with the speargun, you can stay in the air indefinitely,
+and save yourself from falling into the void below the clouds.
+The decreased gravity also allows you to fling yourself to greater heights.]]
 }
 
 local function refresh_abilities(player)
